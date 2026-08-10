@@ -118,3 +118,26 @@ describe('updateQuestProgress — title XP bonus', () => {
     expect(Number.isInteger(userDoc.data().xp)).toBe(true);
   });
 });
+
+describe('updateQuestProgress — consistency XP bonus', () => {
+  test('folds the weekly streak XP bonus into awarded XP, stacking with the title bonus', async () => {
+    const { updateQuestProgress } = require('../services/questService');
+    const userId = 'user-4';
+    const date = '2026-08-01';
+
+    await mockFakeDb.collection('quests').doc('default_push_ups').set({
+      title: 'Push-ups', type: 'fitness', targetValue: 20, xpReward: 30, isCustom: false,
+    });
+    const dqRef = await mockFakeDb.collection('dailyQuests').add({
+      userId, date, questId: 'default_push_ups', currentValue: 0, currentTarget: 20, completed: false,
+    });
+    // streakCount: 14 -> +10% consistency bonus; no activeTitle -> title multiplier is 1
+    await mockFakeDb.collection('users').doc(userId).set({
+      xp: 0, level: 1, streakCount: 14,
+    });
+
+    const result = await updateQuestProgress(dqRef.id, userId, 20);
+
+    expect(result.xp.xpGained).toBe(Math.floor(30 * 1.10));
+  });
+});

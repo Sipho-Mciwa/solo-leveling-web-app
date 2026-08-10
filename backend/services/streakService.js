@@ -1,6 +1,10 @@
 const { db } = require('../config/firebase');
 const { AppError } = require('../utils/AppError');
 
+const CONSISTENCY_XP_STEP_DAYS = 7;
+const CONSISTENCY_XP_STEP_BONUS = 0.05;
+const CONSISTENCY_XP_MAX_BONUS = 0.20;
+
 function today() {
   return new Date().toISOString().split('T')[0]; // YYYY-MM-DD
 }
@@ -39,6 +43,20 @@ function computeStreakUpdate(user) {
   return { updates, result: { streakCount: newStreak } };
 }
 
+/**
+ * Passive XP multiplier from the user's current unbroken daily streak.
+ * +5% per full 7-day week, capped at +20% (reached at a 28-day streak).
+ * Stays at whatever level it reached for as long as streakCount keeps
+ * climbing — it only drops because streakCount itself resets on a missed
+ * day (computeStreakUpdate, above), not because of anything in this
+ * function.
+ */
+function getConsistencyXpMultiplier(user) {
+  const weeks = Math.floor((user.streakCount || 0) / CONSISTENCY_XP_STEP_DAYS);
+  const bonus = Math.min(CONSISTENCY_XP_MAX_BONUS, weeks * CONSISTENCY_XP_STEP_BONUS);
+  return 1 + bonus;
+}
+
 // Wrapped in a transaction so concurrent calls can't both read the same
 // stale streakCount/lastActiveDate and clobber each other's write.
 async function updateStreak(userId) {
@@ -54,4 +72,4 @@ async function updateStreak(userId) {
   });
 }
 
-module.exports = { updateStreak, computeStreakUpdate };
+module.exports = { updateStreak, computeStreakUpdate, getConsistencyXpMultiplier };

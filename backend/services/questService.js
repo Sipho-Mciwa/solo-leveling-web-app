@@ -1,5 +1,6 @@
 const { db } = require('../config/firebase');
 const { computeXpGain, isDoubleXpActive } = require('./xpService');
+const { getTitleXpMultiplier } = require('./titleService');
 const { computeStreakUpdate } = require('./streakService');
 const { applyDifficultyScaling } = require('./difficultyService');
 const { computePromotion } = require('./rankService');
@@ -209,7 +210,8 @@ async function updateQuestProgress(dailyQuestId, userId, newValue) {
     if (isComplete) {
       let user = userSnap.data();
       const userUpdates = {};
-      const xpMultiplier = isDoubleXpActive(userId) ? 2 : 1;
+      const sourceCategory = dq.questId === 'default_running' ? 'running' : null;
+      const xpMultiplier = (isDoubleXpActive(userId) ? 2 : 1) * getTitleXpMultiplier(user, sourceCategory);
 
       // Base XP
       const xpGain = computeXpGain(user, quest.xpReward * xpMultiplier);

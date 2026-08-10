@@ -370,6 +370,8 @@ export interface TitleDefinition {
   progress: { current: number; target: number } | null;
 }
 
+export const TIER_XP_BONUS: Record<number | 'rare', number> = { 1: 0.02, 2: 0.04, 3: 0.06, 4: 0.08, 5: 0.10, rare: 0.12 };
+
 export interface TitleProgressResponse {
   titles: TitleDefinition[];
   categories: string[];

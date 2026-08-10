@@ -2,7 +2,6 @@
 
 import { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
-import { Star } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import { useRequireAuth } from '@/hooks/useRequireAuth';
 import LoadingScreen from '@/components/LoadingScreen';
@@ -12,6 +11,7 @@ import {
   TitleDefinition,
 } from '@/lib/api';
 import Header from '@/components/Header';
+import { TitleCard } from './TitleCard';
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -24,98 +24,6 @@ const CATEGORY_LABELS: Record<string, string> = {
   boss:        'Boss Quests',
   rare:        'Rare',
 };
-
-const TIER_COLORS: Record<string | number, string> = {
-  1:    'text-gray-400 border-gray-600',
-  2:    'text-info border-info/40',
-  3:    'text-purple-400 border-purple-500/40',
-  4:    'text-warning border-warning/40',
-  rare: 'text-danger border-danger/40',
-};
-
-const TIER_LABELS: Record<string | number, string> = {
-  1: 'I', 2: 'II', 3: 'III', 4: 'IV',
-};
-
-// ─── TitleCard ────────────────────────────────────────────────────────────────
-
-function TitleCard({
-  title,
-  onEquip,
-  pending,
-}: {
-  title: TitleDefinition;
-  onEquip: (id: string) => void;
-  pending: boolean;
-}) {
-  const tierClass  = TIER_COLORS[title.tier] ?? TIER_COLORS[1];
-  const tierLabel  = TIER_LABELS[title.tier] ?? '';
-  const pct        = title.progress
-    ? Math.round((title.progress.current / title.progress.target) * 100)
-    : 0;
-
-  return (
-    <motion.div
-      layout
-      initial={{ opacity: 0, y: 8 }}
-      animate={{ opacity: 1, y: 0 }}
-      className={`rounded-xl border p-4 transition-colors ${
-        title.active
-          ? 'bg-accent/10 border-accent/40'
-          : title.unlocked
-          ? 'bg-surface border-border hover:border-subtle'
-          : 'bg-surface/40 border-border/50 opacity-60'
-      }`}
-    >
-      <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0 flex-1">
-          <div className="flex items-center gap-2 mb-1">
-            <span className={`text-xs font-bold border rounded px-1 py-0.5 flex items-center ${tierClass}`}>
-              {title.tier === 'rare' ? <Star size={12} className="fill-current" /> : tierLabel}
-            </span>
-            <p className={`text-sm font-semibold truncate ${title.unlocked ? 'text-white' : 'text-muted'}`}>
-              {title.name}
-            </p>
-            {title.active && (
-              <span className="text-xs font-semibold text-accent-light bg-accent/15 rounded-full px-2 py-0.5 shrink-0">
-                Equipped
-              </span>
-            )}
-          </div>
-          <p className="text-[11px] text-muted leading-snug">{title.description}</p>
-        </div>
-
-        {title.unlocked && !title.active && (
-          <button
-            onClick={() => onEquip(title.id)}
-            disabled={pending}
-            className="shrink-0 text-[11px] font-medium text-accent-light border border-accent/30 rounded-full px-3 py-1.5 hover:bg-accent/10 transition-colors disabled:opacity-50"
-          >
-            Equip
-          </button>
-        )}
-      </div>
-
-      {/* Progress bar for locked titles */}
-      {!title.unlocked && title.progress && (
-        <div className="mt-3">
-          <div className="flex justify-between text-xs text-muted mb-1">
-            <span>Progress</span>
-            <span className="tabular-nums">{title.progress.current} / {title.progress.target}</span>
-          </div>
-          <div className="h-1 rounded-full bg-subtle overflow-hidden">
-            <motion.div
-              className="h-full rounded-full bg-accent/50"
-              initial={{ width: 0 }}
-              animate={{ width: `${pct}%` }}
-              transition={{ duration: 0.6, ease: 'easeOut' }}
-            />
-          </div>
-        </div>
-      )}
-    </motion.div>
-  );
-}
 
 // ─── Page ─────────────────────────────────────────────────────────────────────
 

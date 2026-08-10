@@ -1,6 +1,6 @@
 const { db } = require('../config/firebase');
 const { computeXpGain, isDoubleXpActive } = require('./xpService');
-const { evaluateTitles } = require('./titleService');
+const { evaluateTitles, getTitleXpMultiplier } = require('./titleService');
 const { updateUserRank } = require('./rankService');
 const { logger } = require('../utils/logger');
 const { AppError } = require('../utils/AppError');
@@ -15,6 +15,8 @@ const CHALLENGES = [
 ];
 
 const ALL_COMPLETE_BONUS = 100;
+
+const READING_KEYS = new Set(['read_10_pages', 'read_book']);
 
 function todayStr() {
   return new Date().toISOString().split('T')[0];
@@ -105,16 +107,17 @@ async function completeChallenge(docId, userId, challengeKey) {
 
     let user = userSnap.data();
     const userUpdates = {};
-    const xpMultiplier = isDoubleXpActive(userId) ? 2 : 1;
+    const sourceCategory = READING_KEYS.has(challenge.key) ? 'intellect' : 'discipline';
+    const xpMultiplier = (isDoubleXpActive(userId) ? 2 : 1) * getTitleXpMultiplier(user, sourceCategory);
 
-    const xpGain = computeXpGain(user, challenge.xpReward * xpMultiplier);
+    const xpGain = computeXpGain(user, Math.floor(challenge.xpReward * xpMultiplier));
     Object.assign(userUpdates, xpGain.updates);
     let xpResult = xpGain.result;
     user = { ...user, ...xpGain.updates };
 
     let bonusXpResult = null;
     if (shouldAwardBonus) {
-      const bonusGain = computeXpGain(user, ALL_COMPLETE_BONUS * xpMultiplier);
+      const bonusGain = computeXpGain(user, Math.floor(ALL_COMPLETE_BONUS * xpMultiplier));
       Object.assign(userUpdates, bonusGain.updates);
       bonusXpResult = bonusGain.result;
     }

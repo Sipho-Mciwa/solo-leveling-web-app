@@ -13,7 +13,10 @@ jest.mock('../services/xpService', () => {
   return { ...actual, isDoubleXpActive: (userId) => mockDoubleXpActive(userId) };
 });
 
-jest.mock('../services/titleService', () => ({ evaluateTitles: jest.fn().mockResolvedValue() }));
+jest.mock('../services/titleService', () => ({
+  evaluateTitles: jest.fn().mockResolvedValue(),
+  getTitleXpMultiplier: jest.fn().mockReturnValue(1),
+}));
 jest.mock('../services/rankService', () => ({ updateUserRank: jest.fn().mockResolvedValue() }));
 
 beforeEach(() => {
@@ -82,5 +85,45 @@ describe('completeChallenge', () => {
 
     expect(result.bonusAwarded).toBe(true);
     expect(result.bonusXp.xpGained).toBe(200); // ALL_COMPLETE_BONUS (100) doubled
+  });
+});
+
+describe('completeChallenge — title XP bonus', () => {
+  let getTitleXpMultiplier;
+
+  beforeEach(() => {
+    // jest.resetModules() in the outer beforeEach re-runs the jest.mock
+    // factory above, producing a brand-new jest.fn() instance each test —
+    // so the mock must be re-fetched here rather than captured once at
+    // file load, or assertions would target a stale, uncalled mock.
+    ({ getTitleXpMultiplier } = require('../services/titleService'));
+    getTitleXpMultiplier.mockReturnValue(1);
+  });
+
+  test('folds the multiplier returned by getTitleXpMultiplier into the awarded XP', async () => {
+    getTitleXpMultiplier.mockReturnValue(1.06);
+    const { completeChallenge } = require('../services/challengeService');
+    const userId = 'user-1';
+    const date = '2026-08-01';
+    const docId = await seedChallenges(userId, date);
+    await mockFakeDb.collection('users').doc(userId).set({ xp: 0, level: 1 });
+
+    const result = await completeChallenge(docId, userId, 'make_bed');
+
+    expect(result.xp.xpGained).toBe(Math.floor(10 * 1.06));
+  });
+
+  test('resolves sourceCategory as intellect for read_book, discipline otherwise', async () => {
+    const { completeChallenge } = require('../services/challengeService');
+    const userId = 'user-2';
+    const date = '2026-08-01';
+    const docId = await seedChallenges(userId, date);
+    await mockFakeDb.collection('users').doc(userId).set({ xp: 0, level: 1 });
+
+    await completeChallenge(docId, userId, 'read_book');
+    expect(getTitleXpMultiplier).toHaveBeenCalledWith(expect.objectContaining({ xp: 0, level: 1 }), 'intellect');
+
+    await completeChallenge(docId, userId, 'make_bed');
+    expect(getTitleXpMultiplier).toHaveBeenCalledWith(expect.objectContaining({ xp: expect.any(Number) }), 'discipline');
   });
 });

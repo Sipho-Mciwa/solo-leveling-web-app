@@ -2,11 +2,15 @@ const { db } = require('../config/firebase');
 
 // ─── Constants ────────────────────────────────────────────────────────────────
 
-const MULTIPLIER_MIN = 1.0;
-const MULTIPLIER_MAX = 1.5;
-const STEP_PER_QUALIFYING_INTERVAL = 0.05; // +5% per 3-day per-quest streak
-const QUALIFYING_INTERVAL_DAYS = 3;
-const STREAK_LOOKBACK_DAYS = 60; // bounds the Firestore query in calculatePerQuestStreaks
+const STREAK_STEP_DAYS = 30; // one "step" of growth per 30-day per-quest streak
+const STREAK_LOOKBACK_DAYS = 480; // bounds the Firestore query in calculatePerQuestStreaks — must cover the longest streak needed to reach either cap below (reps: 480 days)
+
+const RUNNING_QUEST_ID = 'default_running';
+const RUNNING_INCREMENT_KM = 1;
+const RUNNING_MAX_KM = 10;
+
+const REPS_INCREMENT = 5;
+const REPS_MAX = 100;
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -62,34 +66,25 @@ async function calculatePerQuestStreaks(userId, questIds) {
 }
 
 /**
- * Calculate the difficulty multiplier from a per-quest consecutive-day streak.
- *
- * Formula:
- *   multiplier = 1 + floor(streak / 3) * 0.05
- *   clamped to [MULTIPLIER_MIN, MULTIPLIER_MAX]
- *
- * A streak of 0-2 stays at base (1.0x) — no single-day spikes. Reaching the
- * 1.5x cap requires a 30-day unbroken streak.
+ * Compute this quest's scaled target from its own base value and per-quest
+ * streak. Running grows by whole kilometers; every other quest grows by
+ * whole reps. Both are flat additive steps every 30 days of streak, capped
+ * per type — no percentage multiplier, no rounding needed.
  */
-function calculateDifficultyMultiplier(streak) {
-  const multiplier = 1 + Math.floor(streak / QUALIFYING_INTERVAL_DAYS) * STEP_PER_QUALIFYING_INTERVAL;
-  return Math.min(MULTIPLIER_MAX, Math.max(MULTIPLIER_MIN, multiplier));
-}
+function computeScaledTarget(questId, baseTarget, streak) {
+  const steps = Math.floor(streak / STREAK_STEP_DAYS);
 
-/**
- * Scale a base target by a multiplier, rounding to the given decimal precision.
- * Always returns a value >= 1.
- */
-function generateScaledTarget(baseTarget, multiplier, decimalPlaces = 0) {
-  const factor = 10 ** decimalPlaces;
-  return Math.max(1, Math.round(baseTarget * multiplier * factor) / factor);
+  if (questId === RUNNING_QUEST_ID) {
+    return Math.min(RUNNING_MAX_KM, baseTarget + steps * RUNNING_INCREMENT_KM);
+  }
+  return Math.min(REPS_MAX, baseTarget + steps * REPS_INCREMENT);
 }
 
 /**
  * Main entry point: compute scaled targets for all quests in one call.
  *
  * questDocs — Firestore doc references (real or mock), each with .id and .data()
- * Returns array of { questId, baseTarget, currentTarget, difficultyMultiplier }
+ * Returns array of { questId, baseTarget, currentTarget }
  */
 async function applyDifficultyScaling(userId, questDocs) {
   const questIds = questDocs.map((d) => d.id);
@@ -99,22 +94,14 @@ async function applyDifficultyScaling(userId, questDocs) {
     const data = qDoc.data();
     const baseTarget = data.targetValue;
     const streak = streaks[qDoc.id] ?? 0;
-    const multiplier = calculateDifficultyMultiplier(streak);
-    const decimalPlaces = qDoc.id === 'default_running' ? 1 : 0;
-    const currentTarget = generateScaledTarget(baseTarget, multiplier, decimalPlaces);
+    const currentTarget = computeScaledTarget(qDoc.id, baseTarget, streak);
 
-    return {
-      questId: qDoc.id,
-      baseTarget,
-      currentTarget,
-      difficultyMultiplier: Math.round(multiplier * 100) / 100,
-    };
+    return { questId: qDoc.id, baseTarget, currentTarget };
   });
 }
 
 module.exports = {
   calculatePerQuestStreaks,
-  calculateDifficultyMultiplier,
-  generateScaledTarget,
+  computeScaledTarget,
   applyDifficultyScaling,
 };

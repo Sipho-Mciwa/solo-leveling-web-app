@@ -134,7 +134,6 @@ async function generateDailyQuests(userId) {
       completed: false,
       baseTarget: scaling.baseTarget,
       currentTarget: scaling.currentTarget,
-      difficultyMultiplier: scaling.difficultyMultiplier,
     });
   }
   await batch.commit();

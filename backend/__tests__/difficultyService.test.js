@@ -17,32 +17,45 @@ function daysAgoStr(n) {
   return d.toISOString().split('T')[0];
 }
 
-describe('calculateDifficultyMultiplier', () => {
-  test('streak of 0 stays at base (1.0x)', () => {
-    const { calculateDifficultyMultiplier } = require('../services/difficultyService');
-    expect(calculateDifficultyMultiplier(0)).toBe(1.0);
+describe('computeScaledTarget', () => {
+  test('running stays at base below a 30-day streak', () => {
+    const { computeScaledTarget } = require('../services/difficultyService');
+    expect(computeScaledTarget('default_running', 5, 0)).toBe(5);
+    expect(computeScaledTarget('default_running', 5, 29)).toBe(5);
   });
 
-  test('a single-day or two-day streak does not spike the multiplier', () => {
-    const { calculateDifficultyMultiplier } = require('../services/difficultyService');
-    expect(calculateDifficultyMultiplier(1)).toBe(1.0);
-    expect(calculateDifficultyMultiplier(2)).toBe(1.0);
+  test('running gains 1km per 30-day streak step', () => {
+    const { computeScaledTarget } = require('../services/difficultyService');
+    expect(computeScaledTarget('default_running', 5, 30)).toBe(6);
+    expect(computeScaledTarget('default_running', 5, 59)).toBe(6);
+    expect(computeScaledTarget('default_running', 5, 60)).toBe(7);
+    expect(computeScaledTarget('default_running', 5, 149)).toBe(9);
   });
 
-  test('3-day streak grants a 5% bump', () => {
-    const { calculateDifficultyMultiplier } = require('../services/difficultyService');
-    expect(calculateDifficultyMultiplier(3)).toBeCloseTo(1.05);
+  test('running caps at 10km regardless of how long the streak runs', () => {
+    const { computeScaledTarget } = require('../services/difficultyService');
+    expect(computeScaledTarget('default_running', 5, 150)).toBe(10);
+    expect(computeScaledTarget('default_running', 5, 200)).toBe(10);
+    expect(computeScaledTarget('default_running', 5, 1000)).toBe(10);
   });
 
-  test('9-day streak grants a 15% bump', () => {
-    const { calculateDifficultyMultiplier } = require('../services/difficultyService');
-    expect(calculateDifficultyMultiplier(9)).toBeCloseTo(1.15);
+  test('reps-based quests stay at base below a 30-day streak', () => {
+    const { computeScaledTarget } = require('../services/difficultyService');
+    expect(computeScaledTarget('default_push_ups', 20, 0)).toBe(20);
+    expect(computeScaledTarget('default_push_ups', 20, 29)).toBe(20);
   });
 
-  test('caps at 1.5x regardless of how long the streak runs', () => {
-    const { calculateDifficultyMultiplier } = require('../services/difficultyService');
-    expect(calculateDifficultyMultiplier(30)).toBeCloseTo(1.5);
-    expect(calculateDifficultyMultiplier(100)).toBeCloseTo(1.5);
+  test('reps-based quests gain 5 reps per 30-day streak step', () => {
+    const { computeScaledTarget } = require('../services/difficultyService');
+    expect(computeScaledTarget('default_sit_ups', 20, 30)).toBe(25);
+    expect(computeScaledTarget('default_squats', 20, 479)).toBe(95);
+  });
+
+  test('reps-based quests cap at 100 regardless of how long the streak runs', () => {
+    const { computeScaledTarget } = require('../services/difficultyService');
+    expect(computeScaledTarget('default_push_ups', 20, 480)).toBe(100);
+    expect(computeScaledTarget('default_push_ups', 20, 500)).toBe(100);
+    expect(computeScaledTarget('default_push_ups', 20, 5000)).toBe(100);
   });
 });
 
@@ -65,7 +78,6 @@ describe('calculatePerQuestStreaks', () => {
     await mockFakeDb.collection('dailyQuests').add({
       userId, questId: 'default_push_ups', date: daysAgoStr(1), completed: true,
     });
-    // day 2 has no doc at all (a gap)
     await mockFakeDb.collection('dailyQuests').add({
       userId, questId: 'default_push_ups', date: daysAgoStr(3), completed: true,
     });
@@ -83,6 +95,9 @@ describe('calculatePerQuestStreaks', () => {
     await mockFakeDb.collection('dailyQuests').add({
       userId, questId: 'default_push_ups', date: daysAgoStr(2), completed: false,
     });
+    await mockFakeDb.collection('dailyQuests').add({
+      userId, questId: 'default_push_ups', date: daysAgoStr(3), completed: true,
+    });
 
     const streaks = await calculatePerQuestStreaks(userId, ['default_push_ups']);
     expect(streaks.default_push_ups).toBe(1);
@@ -90,83 +105,42 @@ describe('calculatePerQuestStreaks', () => {
 
   test('defaults to 0 for a quest with no history', async () => {
     const { calculatePerQuestStreaks } = require('../services/difficultyService');
-    const streaks = await calculatePerQuestStreaks('user-1', ['default_running']);
-    expect(streaks.default_running).toBe(0);
-  });
-});
-
-describe('generateScaledTarget', () => {
-  test('rounds to a whole number by default (reps-based quests)', () => {
-    const { generateScaledTarget } = require('../services/difficultyService');
-    expect(generateScaledTarget(20, 1.05)).toBe(21);
-    expect(generateScaledTarget(20, 1.1)).toBe(22);
-  });
-
-  test('rounds to 1 decimal place when requested (distance-based quests)', () => {
-    const { generateScaledTarget } = require('../services/difficultyService');
-    expect(generateScaledTarget(5, 1.05, 1)).toBe(5.3);
-    expect(generateScaledTarget(5, 1.1, 1)).toBe(5.5);
+    const streaks = await calculatePerQuestStreaks('user-1', ['default_push_ups']);
+    expect(streaks.default_push_ups).toBe(0);
   });
 });
 
 describe('applyDifficultyScaling', () => {
-  function fakeQuestDoc(id, targetValue) {
-    return { id, data: () => ({ targetValue }) };
-  }
-
-  test('never scales below base target when there is no qualifying streak', async () => {
+  test('never scales above base target when there is no qualifying streak', async () => {
     const { applyDifficultyScaling } = require('../services/difficultyService');
-    const results = await applyDifficultyScaling('user-1', [fakeQuestDoc('default_push_ups', 20)]);
-    expect(results[0].currentTarget).toBe(20);
-    expect(results[0].difficultyMultiplier).toBe(1.0);
+    const questDocs = [{ id: 'default_push_ups', data: () => ({ targetValue: 20 }) }];
+    const result = await applyDifficultyScaling('user-1', questDocs);
+    expect(result[0]).toEqual({ questId: 'default_push_ups', baseTarget: 20, currentTarget: 20 });
   });
 
-  test('a single completed day does not move the target off base', async () => {
+  test('scales running up by 1km once a 30-day qualifying streak is reached', async () => {
     const { applyDifficultyScaling } = require('../services/difficultyService');
     const userId = 'user-1';
-    await mockFakeDb.collection('dailyQuests').add({
-      userId, questId: 'default_running', date: daysAgoStr(1), completed: true,
-    });
-    const results = await applyDifficultyScaling(userId, [fakeQuestDoc('default_running', 5)]);
-    expect(results[0].currentTarget).toBe(5);
-    expect(results[0].difficultyMultiplier).toBe(1.0);
-  });
-
-  test('scales up once a 3-day qualifying streak is reached', async () => {
-    const { applyDifficultyScaling } = require('../services/difficultyService');
-    const userId = 'user-1';
-    for (let n = 1; n <= 3; n++) {
-      await mockFakeDb.collection('dailyQuests').add({
-        userId, questId: 'default_push_ups', date: daysAgoStr(n), completed: true,
-      });
-    }
-    const results = await applyDifficultyScaling(userId, [fakeQuestDoc('default_push_ups', 20)]);
-    expect(results[0].currentTarget).toBe(21); // round(20 * 1.05)
-    expect(results[0].difficultyMultiplier).toBe(1.05);
-  });
-
-  test('scales running (distance-based) targets in fine 1-decimal-place steps', async () => {
-    const { applyDifficultyScaling } = require('../services/difficultyService');
-    const userId = 'user-1';
-    for (let n = 1; n <= 3; n++) {
+    for (let n = 1; n <= 30; n++) {
       await mockFakeDb.collection('dailyQuests').add({
         userId, questId: 'default_running', date: daysAgoStr(n), completed: true,
       });
     }
-    const results = await applyDifficultyScaling(userId, [fakeQuestDoc('default_running', 5)]);
-    expect(results[0].currentTarget).toBe(5.3); // round(5 * 1.05 * 10) / 10
-    expect(results[0].difficultyMultiplier).toBe(1.05);
+    const questDocs = [{ id: 'default_running', data: () => ({ targetValue: 5 }) }];
+    const result = await applyDifficultyScaling(userId, questDocs);
+    expect(result[0]).toEqual({ questId: 'default_running', baseTarget: 5, currentTarget: 6 });
   });
 
-  test('reps-based quests are unaffected by the decimal-precision change', async () => {
+  test('scales reps-based quests up by 5 once a 30-day qualifying streak is reached', async () => {
     const { applyDifficultyScaling } = require('../services/difficultyService');
     const userId = 'user-1';
-    for (let n = 1; n <= 3; n++) {
+    for (let n = 1; n <= 30; n++) {
       await mockFakeDb.collection('dailyQuests').add({
-        userId, questId: 'default_push_ups', date: daysAgoStr(n), completed: true,
+        userId, questId: 'default_squats', date: daysAgoStr(n), completed: true,
       });
     }
-    const results = await applyDifficultyScaling(userId, [fakeQuestDoc('default_push_ups', 20)]);
-    expect(results[0].currentTarget).toBe(21);
+    const questDocs = [{ id: 'default_squats', data: () => ({ targetValue: 20 }) }];
+    const result = await applyDifficultyScaling(userId, questDocs);
+    expect(result[0]).toEqual({ questId: 'default_squats', baseTarget: 20, currentTarget: 25 });
   });
 });

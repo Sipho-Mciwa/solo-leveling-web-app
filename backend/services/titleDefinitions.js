@@ -11,22 +11,22 @@ const TITLE_DEFS = {
   consistent_iv:  { id: 'consistent_iv',  name: 'Monthly Legend',      category: 'consistency', tier: 4, description: 'Reach a 30-day active streak' },
 
   // ── Running ───────────────────────────────────────────────────────────────
-  runner_i:   { id: 'runner_i',   name: 'First Strides',    category: 'running', tier: 1, description: 'Complete your first tracked run' },
-  runner_ii:  { id: 'runner_ii',  name: 'Road Warrior',     category: 'running', tier: 2, description: 'Complete 10 tracked runs' },
-  runner_iii: { id: 'runner_iii', name: 'Distance Hunter',  category: 'running', tier: 3, description: 'Run 100 km total (all-time)' },
-  runner_iv:  { id: 'runner_iv',  name: 'Iron Legs',        category: 'running', tier: 4, description: 'Run 200 km total (all-time)' },
+  runner_i:   { id: 'runner_i',   name: 'First Strides',    category: 'running', tier: 1, description: 'Complete 3 tracked runs' },
+  runner_ii:  { id: 'runner_ii',  name: 'Road Warrior',     category: 'running', tier: 2, description: 'Complete 15 tracked runs' },
+  runner_iii: { id: 'runner_iii', name: 'Distance Hunter',  category: 'running', tier: 3, description: 'Run 75 km total (all-time)' },
+  runner_iv:  { id: 'runner_iv',  name: 'Iron Legs',        category: 'running', tier: 4, description: 'Run 150 km total (all-time)' },
 
   // ── Discipline ────────────────────────────────────────────────────────────
-  discipline_i:   { id: 'discipline_i',   name: 'Daily Perfectionist', category: 'discipline', tier: 1, description: 'Complete all 6 challenges in one day' },
-  discipline_ii:  { id: 'discipline_ii',  name: 'Ironclad',            category: 'discipline', tier: 2, description: 'Complete all 6 challenges 3 days in a row' },
-  discipline_iii: { id: 'discipline_iii', name: 'Routine Master',      category: 'discipline', tier: 3, description: 'Complete all 6 challenges 7 days in a row' },
-  discipline_iv:  { id: 'discipline_iv',  name: 'Shadow Disciple',     category: 'discipline', tier: 4, description: 'Complete all 6 challenges on 30 different days' },
+  discipline_i:   { id: 'discipline_i',   name: 'Daily Perfectionist', category: 'discipline', tier: 1, description: 'Complete all 6 challenges on 3 different days' },
+  discipline_ii:  { id: 'discipline_ii',  name: 'Ironclad',            category: 'discipline', tier: 2, description: 'Complete all 6 challenges on 15 different days' },
+  discipline_iii: { id: 'discipline_iii', name: 'Routine Master',      category: 'discipline', tier: 3, description: 'Complete all 6 challenges 3 days in a row' },
+  discipline_iv:  { id: 'discipline_iv',  name: 'Shadow Disciple',     category: 'discipline', tier: 4, description: 'Complete all 6 challenges 7 days in a row' },
 
   // ── Intellect ─────────────────────────────────────────────────────────────
   intellect_i:   { id: 'intellect_i',   name: 'Scholar',          category: 'intellect', tier: 1, description: 'Read 10 pages on 7 different days' },
-  intellect_ii:  { id: 'intellect_ii',  name: 'Avid Reader',      category: 'intellect', tier: 2, description: 'Read 10 pages on 20 different days' },
-  intellect_iii: { id: 'intellect_iii', name: 'Knowledge Hunter', category: 'intellect', tier: 3, description: 'Read 10 pages on 50 different days' },
-  intellect_iv:  { id: 'intellect_iv',  name: 'Mind of Shadow',   category: 'intellect', tier: 4, description: 'Read 10 pages 7 consecutive days' },
+  intellect_ii:  { id: 'intellect_ii',  name: 'Avid Reader',      category: 'intellect', tier: 2, description: 'Read 10 pages on 30 different days' },
+  intellect_iii: { id: 'intellect_iii', name: 'Knowledge Hunter', category: 'intellect', tier: 3, description: 'Read 10 pages 5 consecutive days' },
+  intellect_iv:  { id: 'intellect_iv',  name: 'Mind of Shadow',   category: 'intellect', tier: 4, description: 'Read 10 pages 10 consecutive days' },
 
   // ── Recovery ──────────────────────────────────────────────────────────────
   recovery_i:   { id: 'recovery_i',   name: "Shadow's Return",  category: 'recovery', tier: 1, description: 'Return after a broken streak' },

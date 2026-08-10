@@ -132,20 +132,20 @@ function checkCondition(id, d) {
     case 'consistent_iii': return (u.streakCount || 0) >= 14;
     case 'consistent_iv':  return (u.streakCount || 0) >= 30;
     // Running
-    case 'runner_i':   return d.totalRunCount >= 1;
-    case 'runner_ii':  return d.totalRunCount >= 10;
-    case 'runner_iii': return d.totalDistanceKm >= 100;
-    case 'runner_iv':  return d.totalDistanceKm >= 200;
+    case 'runner_i':   return d.totalRunCount >= 3;
+    case 'runner_ii':  return d.totalRunCount >= 15;
+    case 'runner_iii': return d.totalDistanceKm >= 75;
+    case 'runner_iv':  return d.totalDistanceKm >= 150;
     // Discipline
-    case 'discipline_i':   return d.perfectDaysCount >= 1;
-    case 'discipline_ii':  return d.longestPerfectStreak >= 3;
-    case 'discipline_iii': return d.longestPerfectStreak >= 7;
-    case 'discipline_iv':  return d.perfectDaysCount >= 30;
+    case 'discipline_i':   return d.perfectDaysCount >= 3;
+    case 'discipline_ii':  return d.perfectDaysCount >= 15;
+    case 'discipline_iii': return d.longestPerfectStreak >= 3;
+    case 'discipline_iv':  return d.longestPerfectStreak >= 7;
     // Intellect
     case 'intellect_i':   return d.readingDaysCount >= 7;
-    case 'intellect_ii':  return d.readingDaysCount >= 20;
-    case 'intellect_iii': return d.readingDaysCount >= 50;
-    case 'intellect_iv':  return d.longestReadingStreak >= 7;
+    case 'intellect_ii':  return d.readingDaysCount >= 30;
+    case 'intellect_iii': return d.longestReadingStreak >= 5;
+    case 'intellect_iv':  return d.longestReadingStreak >= 10;
     // Recovery
     case 'recovery_i':   return (u.recoverCount || 0) >= 1;
     case 'recovery_ii':  return (u.recoverCount || 0) >= 3;
@@ -173,18 +173,18 @@ function getProgress(id, d) {
     case 'consistent_ii':  return { current: Math.min(u.streakCount || 0, 7),   target: 7   };
     case 'consistent_iii': return { current: Math.min(u.streakCount || 0, 14),  target: 14  };
     case 'consistent_iv':  return { current: Math.min(u.streakCount || 0, 30),  target: 30  };
-    case 'runner_i':   return { current: Math.min(d.totalRunCount, 1),   target: 1   };
-    case 'runner_ii':  return { current: Math.min(d.totalRunCount, 10),  target: 10  };
-    case 'runner_iii': return { current: Math.min(Math.round(d.totalDistanceKm), 100), target: 100 };
-    case 'runner_iv':  return { current: Math.min(Math.round(d.totalDistanceKm), 200), target: 200 };
-    case 'discipline_i':   return { current: Math.min(d.perfectDaysCount, 1),   target: 1  };
-    case 'discipline_ii':  return { current: Math.min(d.longestPerfectStreak, 3),  target: 3  };
-    case 'discipline_iii': return { current: Math.min(d.longestPerfectStreak, 7),  target: 7  };
-    case 'discipline_iv':  return { current: Math.min(d.perfectDaysCount, 30),  target: 30 };
-    case 'intellect_i':   return { current: Math.min(d.readingDaysCount, 7),   target: 7  };
-    case 'intellect_ii':  return { current: Math.min(d.readingDaysCount, 20),  target: 20 };
-    case 'intellect_iii': return { current: Math.min(d.readingDaysCount, 50),  target: 50 };
-    case 'intellect_iv':  return { current: Math.min(d.longestReadingStreak, 7), target: 7 };
+    case 'runner_i':   return { current: Math.min(d.totalRunCount, 3),   target: 3   };
+    case 'runner_ii':  return { current: Math.min(d.totalRunCount, 15),  target: 15  };
+    case 'runner_iii': return { current: Math.min(Math.round(d.totalDistanceKm), 75),  target: 75  };
+    case 'runner_iv':  return { current: Math.min(Math.round(d.totalDistanceKm), 150), target: 150 };
+    case 'discipline_i':   return { current: Math.min(d.perfectDaysCount, 3),   target: 3  };
+    case 'discipline_ii':  return { current: Math.min(d.perfectDaysCount, 15),  target: 15 };
+    case 'discipline_iii': return { current: Math.min(d.longestPerfectStreak, 3), target: 3 };
+    case 'discipline_iv':  return { current: Math.min(d.longestPerfectStreak, 7), target: 7 };
+    case 'intellect_i':   return { current: Math.min(d.readingDaysCount, 7),    target: 7  };
+    case 'intellect_ii':  return { current: Math.min(d.readingDaysCount, 30),   target: 30 };
+    case 'intellect_iii': return { current: Math.min(d.longestReadingStreak, 5), target: 5 };
+    case 'intellect_iv':  return { current: Math.min(d.longestReadingStreak, 10), target: 10 };
     case 'recovery_i':   return { current: Math.min(u.recoverCount || 0, 1),   target: 1  };
     case 'recovery_ii':  return { current: Math.min(u.recoverCount || 0, 3),   target: 3  };
     case 'recovery_iii': return { current: Math.min(u.recoverCount || 0, 5),   target: 5  };
@@ -257,4 +257,4 @@ async function getTitleProgress(userId) {
   return { titles, categories: TITLE_CATEGORIES };
 }
 
-module.exports = { evaluateTitles, getTitleProgress, gatherData };
+module.exports = { evaluateTitles, getTitleProgress, gatherData, checkCondition, getProgress };

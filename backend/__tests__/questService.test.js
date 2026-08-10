@@ -88,4 +88,33 @@ describe('updateQuestProgress — title XP bonus', () => {
 
     expect(result.xp.xpGained).toBe(30);
   });
+
+  test('floors fractional XP from a universal title bonus instead of leaking a decimal', async () => {
+    const { updateQuestProgress } = require('../services/questService');
+    const userId = 'user-4';
+    const date = '2026-08-01';
+
+    await mockFakeDb.collection('quests').doc('default_push_ups').set({
+      title: 'Push-ups', type: 'fitness', targetValue: 20, xpReward: 30, isCustom: false,
+    });
+    const dqRef = await mockFakeDb.collection('dailyQuests').add({
+      userId, date, questId: 'default_push_ups', currentValue: 0, currentTarget: 20, completed: false,
+    });
+    await mockFakeDb.collection('users').doc(userId).set({
+      xp: 0, level: 1, activeTitle: 'consistent_i', titles: ['consistent_i'],
+    });
+
+    const result = await updateQuestProgress(dqRef.id, userId, 20);
+
+    // 30 * 1.02 = 30.6, which must be floored to 30, not left fractional or
+    // silently truncated as if the multiplier were never applied (that would
+    // also be 30 for a non-fractional case, but here it distinguishes
+    // "applied and floored" from "fractional leaked into user.xp").
+    expect(result.xp.xpGained).toBe(30);
+    expect(Number.isInteger(result.xp.xpGained)).toBe(true);
+
+    const userDoc = await mockFakeDb.collection('users').doc(userId).get();
+    expect(userDoc.data().xp).toBe(30);
+    expect(Number.isInteger(userDoc.data().xp)).toBe(true);
+  });
 });

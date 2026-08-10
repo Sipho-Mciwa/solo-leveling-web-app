@@ -214,7 +214,7 @@ async function updateQuestProgress(dailyQuestId, userId, newValue) {
       const xpMultiplier = (isDoubleXpActive(userId) ? 2 : 1) * getTitleXpMultiplier(user, sourceCategory);
 
       // Base XP
-      const xpGain = computeXpGain(user, quest.xpReward * xpMultiplier);
+      const xpGain = computeXpGain(user, Math.floor(quest.xpReward * xpMultiplier));
       Object.assign(userUpdates, xpGain.updates);
       xpResult = xpGain.result;
       user = { ...user, ...xpGain.updates };
@@ -222,7 +222,7 @@ async function updateQuestProgress(dailyQuestId, userId, newValue) {
       // Overperformance bonus: up to 50% extra XP for exceeding the target
       if (newValue > target) {
         const overRatio = Math.min((newValue - target) / target, OVERPERFORMANCE_CAP);
-        const bonusAmount = Math.floor(quest.xpReward * overRatio) * xpMultiplier;
+        const bonusAmount = Math.floor(quest.xpReward * overRatio * xpMultiplier);
         if (bonusAmount > 0) {
           bonusXp = bonusAmount;
           const bonusGain = computeXpGain(user, bonusAmount);

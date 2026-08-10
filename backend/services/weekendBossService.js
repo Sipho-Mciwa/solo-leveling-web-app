@@ -2,6 +2,7 @@ const { db } = require('../config/firebase');
 const { computeXpGain } = require('./xpService');
 const { updateUserRank } = require('./rankService');
 const { evaluateTitles, getTitleXpMultiplier } = require('./titleService');
+const { getConsistencyXpMultiplier } = require('./streakService');
 const { getMemory } = require('./aiMemory.service');
 const { VOICE_INSTRUCTION, FALLBACKS } = require('./systemVoice');
 const { logger } = require('../utils/logger');
@@ -406,7 +407,8 @@ async function claimWeekendReward(bossId, userId) {
       : 0;
     tx.update(ref, { status: 'claimed', claimedAt: new Date().toISOString(), bonusXp });
 
-    const multiplier = getTitleXpMultiplier(userSnap.data(), 'boss');
+    const multiplier = getTitleXpMultiplier(userSnap.data(), 'boss')
+      * getConsistencyXpMultiplier(userSnap.data());
     const xpGain = computeXpGain(userSnap.data(), Math.floor((boss.xpReward + bonusXp) * multiplier));
     tx.update(userRef, xpGain.updates);
 

@@ -153,3 +153,19 @@ describe('claimWeekendReward — title XP bonus', () => {
     expect(result.xp.xpGained).toBe(Math.floor(400 * 1.04));
   });
 });
+
+describe('claimWeekendReward — consistency XP bonus', () => {
+  test('folds the weekly streak XP bonus into the claimed XP', async () => {
+    const { claimWeekendReward } = require('../services/weekendBossService');
+    const userId = 'user-2';
+    const bossRef = await mockFakeDb.collection('weekendBossChallenges').add({
+      userId, status: 'completed', xpReward: 400, requirements: { minValue: 6 },
+    });
+    // streakCount 7 -> +5% consistency bonus
+    await mockFakeDb.collection('users').doc(userId).set({ xp: 0, level: 1, streakCount: 7 });
+
+    const result = await claimWeekendReward(bossRef.id, userId);
+
+    expect(result.xp.xpGained).toBe(Math.floor(400 * 1.05));
+  });
+});

@@ -7,11 +7,11 @@ const { AppError } = require('../utils/AppError');
 
 const CHALLENGES = [
   { key: 'wake_up_6am',    title: 'Wake up at 6:00 AM', xpReward: 20 },
-  { key: 'drink_2l_water', title: 'Drink 2L water',   xpReward: 15 },
-  { key: 'make_bed',       title: 'Make bed',         xpReward: 10 },
-  { key: 'bath',           title: 'Bath',             xpReward: 10 },
-  { key: 'read_book',      title: 'Read a Book',      xpReward: 20 },
-  { key: 'sleep_2200',     title: 'Sleep at 22:00',   xpReward: 25 },
+  { key: 'drink_2l_water', title: 'Drink some water',    xpReward: 15 },
+  { key: 'make_bed',       title: 'Make the Bed',        xpReward: 10 },
+  { key: 'bath',           title: 'Take a Bath',         xpReward: 10 },
+  { key: 'read_book',      title: 'Read a Book',         xpReward: 20 },
+  { key: 'sleep_2200',     title: 'Be in Bed by 22:00',  xpReward: 25 },
 ];
 
 const ALL_COMPLETE_BONUS = 100;

@@ -108,14 +108,14 @@ export default function Header() {
             <Link
               key={tab.href}
               href={tab.href}
-              className={`flex shrink-0 items-center gap-1.5 px-2.5 sm:px-4 py-2.5 text-sm font-medium border-b-2 -mb-px whitespace-nowrap transition-colors ${
+              className={`flex flex-1 min-w-0 items-center justify-center gap-1.5 px-1.5 xs:px-2.5 sm:px-4 py-2.5 text-sm font-medium border-b-2 -mb-px transition-colors ${
                 pathname === tab.href
                   ? 'border-accent text-white'
                   : 'border-transparent text-muted hover:text-white'
               }`}
             >
-              <Icon size={20} className={isBossTab ? 'text-red-500' : undefined} />
-              <span className="hidden xs:inline">{tab.label}</span>
+              <Icon size={20} className={`shrink-0 ${isBossTab ? 'text-red-500' : ''}`} />
+              <span className="truncate">{tab.label}</span>
             </Link>
           );
         })}

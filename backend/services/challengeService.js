@@ -1,6 +1,7 @@
 const { db } = require('../config/firebase');
 const { computeXpGain, isDoubleXpActive } = require('./xpService');
 const { evaluateTitles, getTitleXpMultiplier } = require('./titleService');
+const { getConsistencyXpMultiplier } = require('./streakService');
 const { updateUserRank } = require('./rankService');
 const { logger } = require('../utils/logger');
 const { AppError } = require('../utils/AppError');
@@ -108,7 +109,9 @@ async function completeChallenge(docId, userId, challengeKey) {
     let user = userSnap.data();
     const userUpdates = {};
     const sourceCategory = READING_KEYS.has(challenge.key) ? 'intellect' : 'discipline';
-    const xpMultiplier = (isDoubleXpActive(userId) ? 2 : 1) * getTitleXpMultiplier(user, sourceCategory);
+    const xpMultiplier = (isDoubleXpActive(userId) ? 2 : 1)
+      * getTitleXpMultiplier(user, sourceCategory)
+      * getConsistencyXpMultiplier(user);
 
     const xpGain = computeXpGain(user, Math.floor(challenge.xpReward * xpMultiplier));
     Object.assign(userUpdates, xpGain.updates);

@@ -127,3 +127,18 @@ describe('completeChallenge — title XP bonus', () => {
     expect(getTitleXpMultiplier).toHaveBeenCalledWith(expect.objectContaining({ xp: expect.any(Number) }), 'discipline');
   });
 });
+
+describe('completeChallenge — consistency XP bonus', () => {
+  test('folds the weekly streak XP bonus into awarded XP', async () => {
+    const { completeChallenge } = require('../services/challengeService');
+    const userId = 'user-3';
+    const date = '2026-08-01';
+    const docId = await seedChallenges(userId, date);
+    // wake_up_6am has xpReward 20; streakCount 21 -> +15% consistency bonus
+    await mockFakeDb.collection('users').doc(userId).set({ xp: 0, level: 1, streakCount: 21 });
+
+    const result = await completeChallenge(docId, userId, 'wake_up_6am');
+
+    expect(result.xp.xpGained).toBe(Math.floor(20 * 1.15));
+  });
+});

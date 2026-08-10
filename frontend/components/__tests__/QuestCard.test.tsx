@@ -67,4 +67,19 @@ describe('QuestCard', () => {
     expect(screen.queryByRole('button', { name: 'Complete' })).not.toBeInTheDocument();
     expect(screen.getByText('Done ✓')).toBeInTheDocument();
   });
+
+  test('shows a +Nkm badge for a running quest scaled above base', () => {
+    render(<QuestCard quest={makeQuest({ questId: 'default_running', targetValue: 5, baseTarget: 5, currentTarget: 7 })} />);
+    expect(screen.getByText('↑ +2km')).toBeInTheDocument();
+  });
+
+  test('shows a +N reps badge for a reps quest scaled above base', () => {
+    render(<QuestCard quest={makeQuest({ questId: 'default_push_ups', targetValue: 20, baseTarget: 20, currentTarget: 30, title: 'Push-ups' })} />);
+    expect(screen.getByText('↑ +10 reps')).toBeInTheDocument();
+  });
+
+  test('shows no badge when the quest is still at base target', () => {
+    render(<QuestCard quest={makeQuest({ baseTarget: 5, currentTarget: 5 })} />);
+    expect(screen.queryByText(/↑/)).not.toBeInTheDocument();
+  });
 });

@@ -255,7 +255,6 @@ export interface DailyQuest {
   // Difficulty scaling (present on quests generated after the system was added)
   baseTarget?: number;
   currentTarget?: number;
-  difficultyMultiplier?: number;
 }
 
 export interface QuestUpdateResult {

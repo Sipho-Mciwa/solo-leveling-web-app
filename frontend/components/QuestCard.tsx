@@ -24,18 +24,15 @@ const QUEST_ICONS: Record<string, typeof Dumbbell> = {
   default_running: Footprints,
 };
 
-function DifficultyBadge({ multiplier }: { multiplier: number }) {
-  const delta = multiplier - 1;
-  if (Math.abs(delta) < 0.05) return null;
-  const harder = delta > 0;
-  const pct = Math.abs(Math.round(delta * 100));
+function DifficultyBadge({ quest }: { quest: DailyQuest }) {
+  const base    = quest.baseTarget ?? quest.targetValue;
+  const current = quest.currentTarget ?? quest.targetValue;
+  const delta   = current - base;
+  if (delta <= 0) return null;
+  const unit = quest.questId === 'default_running' ? 'km' : ' reps';
   return (
-    <span
-      className={`text-xs font-medium px-1.5 py-0.5 rounded-full ${
-        harder ? 'text-warning bg-warning/10' : 'text-info bg-info/10'
-      }`}
-    >
-      {harder ? '↑' : '↓'} {pct}%
+    <span className="text-xs font-medium px-1.5 py-0.5 rounded-full text-warning bg-warning/10">
+      ↑ +{delta}{unit}
     </span>
   );
 }
@@ -109,9 +106,7 @@ export default function QuestCard({ quest }: QuestCardProps) {
             <h3 className="font-semibold text-white text-sm">{quest.title}</h3>
             <div className="flex items-center gap-1.5 mt-0.5">
               <p className="text-xs text-muted">+{quest.xpReward} XP</p>
-              {quest.difficultyMultiplier !== undefined && (
-                <DifficultyBadge multiplier={quest.difficultyMultiplier} />
-              )}
+              <DifficultyBadge quest={quest} />
             </div>
           </div>
         </div>

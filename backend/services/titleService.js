@@ -131,31 +131,37 @@ function checkCondition(id, d) {
     case 'consistent_ii':  return (u.streakCount || 0) >= 7;
     case 'consistent_iii': return (u.streakCount || 0) >= 14;
     case 'consistent_iv':  return (u.streakCount || 0) >= 30;
+    case 'consistent_v':   return (u.streakCount || 0) >= 60;
     // Running
     case 'runner_i':   return d.totalRunCount >= 3;
     case 'runner_ii':  return d.totalRunCount >= 15;
     case 'runner_iii': return d.totalDistanceKm >= 75;
     case 'runner_iv':  return d.totalDistanceKm >= 150;
+    case 'runner_v':   return d.totalDistanceKm >= 300;
     // Discipline
     case 'discipline_i':   return d.perfectDaysCount >= 3;
     case 'discipline_ii':  return d.perfectDaysCount >= 15;
     case 'discipline_iii': return d.longestPerfectStreak >= 3;
     case 'discipline_iv':  return d.longestPerfectStreak >= 7;
+    case 'discipline_v':   return d.longestPerfectStreak >= 14;
     // Intellect
     case 'intellect_i':   return d.readingDaysCount >= 7;
     case 'intellect_ii':  return d.readingDaysCount >= 30;
     case 'intellect_iii': return d.longestReadingStreak >= 5;
     case 'intellect_iv':  return d.longestReadingStreak >= 10;
+    case 'intellect_v':   return d.longestReadingStreak >= 21;
     // Recovery
     case 'recovery_i':   return (u.recoverCount || 0) >= 1;
     case 'recovery_ii':  return (u.recoverCount || 0) >= 3;
     case 'recovery_iii': return (u.recoverCount || 0) >= 5;
     case 'recovery_iv':  return (u.recoverCount || 0) >= 10;
+    case 'recovery_v':   return (u.recoverCount || 0) >= 20;
     // Boss
     case 'boss_i':   return d.completedBosses >= 1;
     case 'boss_ii':  return d.completedBosses >= 3;
     case 'boss_iii': return d.completedBosses >= 7;
     case 'boss_iv':  return d.completedBosses >= 15;
+    case 'boss_v':   return d.completedBosses >= 25;
     // Rare
     case 'beast_mode':     return d.beastDaysCount >= 1;
     case 'perfect_week':   return d.longestQuestStreak >= 7;
@@ -173,26 +179,32 @@ function getProgress(id, d) {
     case 'consistent_ii':  return { current: Math.min(u.streakCount || 0, 7),   target: 7   };
     case 'consistent_iii': return { current: Math.min(u.streakCount || 0, 14),  target: 14  };
     case 'consistent_iv':  return { current: Math.min(u.streakCount || 0, 30),  target: 30  };
+    case 'consistent_v':   return { current: Math.min(u.streakCount || 0, 60),  target: 60  };
     case 'runner_i':   return { current: Math.min(d.totalRunCount, 3),   target: 3   };
     case 'runner_ii':  return { current: Math.min(d.totalRunCount, 15),  target: 15  };
     case 'runner_iii': return { current: Math.min(Math.round(d.totalDistanceKm), 75),  target: 75  };
     case 'runner_iv':  return { current: Math.min(Math.round(d.totalDistanceKm), 150), target: 150 };
+    case 'runner_v':   return { current: Math.min(Math.round(d.totalDistanceKm), 300), target: 300 };
     case 'discipline_i':   return { current: Math.min(d.perfectDaysCount, 3),   target: 3  };
     case 'discipline_ii':  return { current: Math.min(d.perfectDaysCount, 15),  target: 15 };
     case 'discipline_iii': return { current: Math.min(d.longestPerfectStreak, 3), target: 3 };
     case 'discipline_iv':  return { current: Math.min(d.longestPerfectStreak, 7), target: 7 };
+    case 'discipline_v':   return { current: Math.min(d.longestPerfectStreak, 14), target: 14 };
     case 'intellect_i':   return { current: Math.min(d.readingDaysCount, 7),    target: 7  };
     case 'intellect_ii':  return { current: Math.min(d.readingDaysCount, 30),   target: 30 };
     case 'intellect_iii': return { current: Math.min(d.longestReadingStreak, 5), target: 5 };
     case 'intellect_iv':  return { current: Math.min(d.longestReadingStreak, 10), target: 10 };
+    case 'intellect_v':   return { current: Math.min(d.longestReadingStreak, 21), target: 21 };
     case 'recovery_i':   return { current: Math.min(u.recoverCount || 0, 1),   target: 1  };
     case 'recovery_ii':  return { current: Math.min(u.recoverCount || 0, 3),   target: 3  };
     case 'recovery_iii': return { current: Math.min(u.recoverCount || 0, 5),   target: 5  };
     case 'recovery_iv':  return { current: Math.min(u.recoverCount || 0, 10),  target: 10 };
+    case 'recovery_v':   return { current: Math.min(u.recoverCount || 0, 20),  target: 20 };
     case 'boss_i':   return { current: Math.min(d.completedBosses, 1),   target: 1  };
     case 'boss_ii':  return { current: Math.min(d.completedBosses, 3),   target: 3  };
     case 'boss_iii': return { current: Math.min(d.completedBosses, 7),   target: 7  };
     case 'boss_iv':  return { current: Math.min(d.completedBosses, 15),  target: 15 };
+    case 'boss_v':   return { current: Math.min(d.completedBosses, 25),  target: 25 };
     case 'beast_mode':     return { current: Math.min(d.beastDaysCount, 1), target: 1  };
     case 'perfect_week':   return { current: Math.min(d.longestQuestStreak, 7), target: 7 };
     case 'early_riser':    return { current: Math.min(d.wakeUpDaysCount, 14), target: 14 };

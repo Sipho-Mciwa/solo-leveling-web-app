@@ -84,3 +84,41 @@ describe('getProgress — rebalanced targets', () => {
     expect(getProgress('intellect_iv', fakeData({ longestReadingStreak: 12 }))).toEqual({ current: 10, target: 10 });
   });
 });
+
+describe('checkCondition — Tier V', () => {
+  test('consistent_v requires a 60-day streak', () => {
+    expect(checkCondition('consistent_v', fakeData({ user: { streakCount: 59 } }))).toBe(false);
+    expect(checkCondition('consistent_v', fakeData({ user: { streakCount: 60 } }))).toBe(true);
+  });
+
+  test('runner_v requires 300km total distance', () => {
+    expect(checkCondition('runner_v', fakeData({ totalDistanceKm: 299 }))).toBe(false);
+    expect(checkCondition('runner_v', fakeData({ totalDistanceKm: 300 }))).toBe(true);
+  });
+
+  test('discipline_v requires a 14-day perfect-challenge streak', () => {
+    expect(checkCondition('discipline_v', fakeData({ longestPerfectStreak: 13 }))).toBe(false);
+    expect(checkCondition('discipline_v', fakeData({ longestPerfectStreak: 14 }))).toBe(true);
+  });
+
+  test('intellect_v requires a 21-day reading streak', () => {
+    expect(checkCondition('intellect_v', fakeData({ longestReadingStreak: 20 }))).toBe(false);
+    expect(checkCondition('intellect_v', fakeData({ longestReadingStreak: 21 }))).toBe(true);
+  });
+
+  test('recovery_v requires 20 recoveries', () => {
+    expect(checkCondition('recovery_v', fakeData({ user: { recoverCount: 19 } }))).toBe(false);
+    expect(checkCondition('recovery_v', fakeData({ user: { recoverCount: 20 } }))).toBe(true);
+  });
+
+  test('boss_v requires 25 completed bosses', () => {
+    expect(checkCondition('boss_v', fakeData({ completedBosses: 24 }))).toBe(false);
+    expect(checkCondition('boss_v', fakeData({ completedBosses: 25 }))).toBe(true);
+  });
+});
+
+describe('getProgress — Tier V', () => {
+  test('boss_v progress caps at target 25', () => {
+    expect(getProgress('boss_v', fakeData({ completedBosses: 30 }))).toEqual({ current: 25, target: 25 });
+  });
+});

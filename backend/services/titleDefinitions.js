@@ -57,6 +57,9 @@ const TITLE_DEFS = {
   untouchable:     { id: 'untouchable',     name: 'Untouchable',     category: 'rare', tier: 'rare', description: '100% quest completion for 30 consecutive days' },
 };
 
+// Passive XP% bonus while a title of this tier is equipped.
+const TIER_XP_BONUS = { 1: 0.02, 2: 0.04, 3: 0.06, 4: 0.08, 5: 0.10, rare: 0.12 };
+
 const TITLE_CATEGORIES = ['consistency', 'running', 'discipline', 'intellect', 'recovery', 'boss', 'rare'];
 
 // Ordered list of IDs per category (tier order, rare last)
@@ -74,4 +77,4 @@ const CATEGORY_ORDER = Object.fromEntries(
   ])
 );
 
-module.exports = { TITLE_DEFS, TITLE_CATEGORIES, CATEGORY_ORDER };
+module.exports = { TITLE_DEFS, TITLE_CATEGORIES, CATEGORY_ORDER, TIER_XP_BONUS };

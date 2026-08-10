@@ -1,5 +1,5 @@
 const { db } = require('../config/firebase');
-const { TITLE_DEFS, TITLE_CATEGORIES, CATEGORY_ORDER } = require('./titleDefinitions');
+const { TITLE_DEFS, TITLE_CATEGORIES, CATEGORY_ORDER, TIER_XP_BONUS } = require('./titleDefinitions');
 const { AppError } = require('../utils/AppError');
 
 // ─── Data gathering ────────────────────────────────────────────────────────────
@@ -282,4 +282,24 @@ async function getTitleProgress(userId) {
   return { titles, categories: TITLE_CATEGORIES };
 }
 
-module.exports = { evaluateTitles, getTitleProgress, gatherData, checkCondition, getProgress };
+const UNIVERSAL_BONUS_CATEGORIES = new Set(['consistency', 'recovery', 'rare']);
+
+/**
+ * Passive XP multiplier from the user's currently equipped title.
+ * Returns 1 (no-op) if no title is equipped, the title isn't a known ID
+ * (e.g. a legacy name string), or its category doesn't match sourceCategory
+ * and isn't universal.
+ */
+function getTitleXpMultiplier(user, sourceCategory) {
+  const def = user.activeTitle && TITLE_DEFS[user.activeTitle];
+  if (!def) return 1;
+
+  const bonus = TIER_XP_BONUS[def.tier];
+  if (bonus === undefined) return 1;
+
+  const universal = UNIVERSAL_BONUS_CATEGORIES.has(def.category);
+  if (universal || def.category === sourceCategory) return 1 + bonus;
+  return 1;
+}
+
+module.exports = { evaluateTitles, getTitleProgress, gatherData, checkCondition, getProgress, getTitleXpMultiplier };

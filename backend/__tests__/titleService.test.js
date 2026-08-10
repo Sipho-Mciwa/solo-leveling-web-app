@@ -155,3 +155,35 @@ describe('getProgress — new Rare titles', () => {
     expect(getProgress('centurion', fakeData({ user: { level: 30 } }))).toEqual({ current: 30, target: 50 });
   });
 });
+
+const { getTitleXpMultiplier } = require('../services/titleService');
+
+describe('getTitleXpMultiplier', () => {
+  test('returns 1 when no title is equipped', () => {
+    expect(getTitleXpMultiplier({ activeTitle: null }, 'running')).toBe(1);
+    expect(getTitleXpMultiplier({}, 'running')).toBe(1);
+  });
+
+  test('returns 1 for an activeTitle not present in TITLE_DEFS (legacy name string)', () => {
+    expect(getTitleXpMultiplier({ activeTitle: 'E Rank Hunter' }, 'running')).toBe(1);
+  });
+
+  test('a universal-category title (recovery) applies regardless of sourceCategory', () => {
+    expect(getTitleXpMultiplier({ activeTitle: 'recovery_ii' }, 'running')).toBeCloseTo(1.04);
+    expect(getTitleXpMultiplier({ activeTitle: 'recovery_ii' }, null)).toBeCloseTo(1.04);
+  });
+
+  test('a source-locked title (running) only applies to matching XP', () => {
+    expect(getTitleXpMultiplier({ activeTitle: 'runner_iii' }, 'running')).toBeCloseTo(1.06);
+    expect(getTitleXpMultiplier({ activeTitle: 'runner_iii' }, 'discipline')).toBe(1);
+    expect(getTitleXpMultiplier({ activeTitle: 'runner_iii' }, null)).toBe(1);
+  });
+
+  test('a rare title applies the flat 12% bonus universally', () => {
+    expect(getTitleXpMultiplier({ activeTitle: 'centurion' }, 'boss')).toBeCloseTo(1.12);
+  });
+
+  test('a Tier V title applies the 10% bonus', () => {
+    expect(getTitleXpMultiplier({ activeTitle: 'boss_v' }, 'boss')).toBeCloseTo(1.10);
+  });
+});

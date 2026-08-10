@@ -261,6 +261,43 @@ describe('AI challenge completion — title XP bonus', () => {
   });
 });
 
+describe('AI challenge completion — consistency XP bonus', () => {
+  test('completeAISuggestion folds the weekly streak XP bonus into xpGained', async () => {
+    const { completeAISuggestion } = require('../services/ai.service');
+    const userId = 'user-25';
+
+    // streakCount 14 -> +10% consistency bonus
+    await mockFakeDb.collection('users').doc(userId).set({ level: 1, xp: 0, streakCount: 14 });
+    await mockFakeDb.collection('aiCache').doc(userId).set({
+      date: todayStr(),
+      insight: null,
+      challenges: [{ title: 'Test', description: 'Do it', xpReward: 20, status: 'accepted' }],
+    });
+
+    const result = await completeAISuggestion(userId, 0);
+    expect(result.xp.xpGained).toBe(Math.floor(20 * 1.10));
+  });
+
+  test('toggleSubtask auto-complete folds the weekly streak XP bonus into xpGained', async () => {
+    const { toggleSubtask } = require('../services/ai.service');
+    const userId = 'user-26';
+
+    // streakCount 21 -> +15% consistency bonus
+    await mockFakeDb.collection('users').doc(userId).set({ level: 1, xp: 0, streakCount: 21 });
+    await mockFakeDb.collection('aiCache').doc(userId).set({
+      date: todayStr(),
+      insight: null,
+      challenges: [{
+        title: 'Test', description: 'Do it', xpReward: 20, status: 'accepted',
+        subtasks: [{ title: 'A', completed: true }, { title: 'B', completed: false }],
+      }],
+    });
+
+    const result = await toggleSubtask(userId, 0, 1);
+    expect(result.xp.xpGained).toBe(Math.floor(20 * 1.15));
+  });
+});
+
 describe('acceptChallenge — single-select invariant', () => {
   test('accepting a second suggestion while another is already accepted throws 409', async () => {
     const { acceptChallenge } = require('../services/ai.service');

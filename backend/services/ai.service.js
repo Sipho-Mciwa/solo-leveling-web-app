@@ -3,6 +3,7 @@ const { getMemory } = require('./aiMemory.service');
 const { VOICE_INSTRUCTION, FALLBACKS, buildMemoryBlock } = require('./systemVoice');
 const { computeXpGain } = require('./xpService');
 const { evaluateTitles, getTitleXpMultiplier } = require('./titleService');
+const { getConsistencyXpMultiplier } = require('./streakService');
 const { updateUserRank } = require('./rankService');
 const { AppError } = require('../utils/AppError');
 const { logger } = require('../utils/logger');
@@ -318,7 +319,8 @@ async function completeAISuggestion(userId, index) {
       i === index ? { ...c, status: 'completed' } : c
     );
 
-    const multiplier = getTitleXpMultiplier(userSnap.data(), 'discipline');
+    const multiplier = getTitleXpMultiplier(userSnap.data(), 'discipline')
+      * getConsistencyXpMultiplier(userSnap.data());
     const { updates, result: xpResult } = computeXpGain(userSnap.data(), Math.floor(challenge.xpReward * multiplier));
 
     tx.update(aiRef, { challenges: updatedChallenges });
@@ -422,7 +424,8 @@ async function toggleSubtask(userId, index, subIndex) {
       return { subtasks: updatedSubtasks, completed: false };
     }
 
-    const multiplier = getTitleXpMultiplier(userSnap.data(), 'discipline');
+    const multiplier = getTitleXpMultiplier(userSnap.data(), 'discipline')
+      * getConsistencyXpMultiplier(userSnap.data());
     const { updates, result: xpResult } = computeXpGain(userSnap.data(), Math.floor(challenge.xpReward * multiplier));
     const updatedChallenges = data.challenges.map((c, i) =>
       i === index ? { ...c, subtasks: updatedSubtasks, status: 'completed' } : c

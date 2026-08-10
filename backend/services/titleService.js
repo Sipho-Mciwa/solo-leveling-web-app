@@ -167,6 +167,15 @@ function checkCondition(id, d) {
     case 'perfect_week':   return d.longestQuestStreak >= 7;
     case 'early_riser':    return d.wakeUpDaysCount >= 14;
     case 'shadow_monarch': return (u.rank || 'E') === 'S';
+    case 'all_rounder': {
+      const otherCats = TITLE_CATEGORIES.filter((c) => c !== 'rare');
+      return otherCats.every((cat) =>
+        CATEGORY_ORDER[cat].some((tid) => (u.titles || []).includes(tid))
+      );
+    }
+    case 'centurion':       return (u.level || 1) >= 50;
+    case 'marathon_master': return d.totalDistanceKm >= 500;
+    case 'untouchable':     return d.longestQuestStreak >= 30;
     default: return false;
   }
 }
@@ -209,6 +218,10 @@ function getProgress(id, d) {
     case 'perfect_week':   return { current: Math.min(d.longestQuestStreak, 7), target: 7 };
     case 'early_riser':    return { current: Math.min(d.wakeUpDaysCount, 14), target: 14 };
     case 'shadow_monarch': return null;
+    case 'all_rounder':     return null;
+    case 'centurion':       return { current: Math.min(u.level || 1, 50), target: 50 };
+    case 'marathon_master': return { current: Math.min(Math.round(d.totalDistanceKm), 500), target: 500 };
+    case 'untouchable':     return { current: Math.min(d.longestQuestStreak, 30), target: 30 };
     default: return null;
   }
 }

@@ -122,3 +122,36 @@ describe('getProgress — Tier V', () => {
     expect(getProgress('boss_v', fakeData({ completedBosses: 30 }))).toEqual({ current: 25, target: 25 });
   });
 });
+
+describe('checkCondition — new Rare titles', () => {
+  test('all_rounder requires a title from every category except rare', () => {
+    const oneEach = ['consistent_i', 'runner_i', 'discipline_i', 'intellect_i', 'recovery_i', 'boss_i'];
+    expect(checkCondition('all_rounder', fakeData({ user: { titles: oneEach.slice(0, 5) } }))).toBe(false);
+    expect(checkCondition('all_rounder', fakeData({ user: { titles: oneEach } }))).toBe(true);
+  });
+
+  test('centurion requires level 50', () => {
+    expect(checkCondition('centurion', fakeData({ user: { level: 49 } }))).toBe(false);
+    expect(checkCondition('centurion', fakeData({ user: { level: 50 } }))).toBe(true);
+  });
+
+  test('marathon_master requires 500km total distance', () => {
+    expect(checkCondition('marathon_master', fakeData({ totalDistanceKm: 499 }))).toBe(false);
+    expect(checkCondition('marathon_master', fakeData({ totalDistanceKm: 500 }))).toBe(true);
+  });
+
+  test('untouchable requires a 30-day perfect quest streak', () => {
+    expect(checkCondition('untouchable', fakeData({ longestQuestStreak: 29 }))).toBe(false);
+    expect(checkCondition('untouchable', fakeData({ longestQuestStreak: 30 }))).toBe(true);
+  });
+});
+
+describe('getProgress — new Rare titles', () => {
+  test('all_rounder has no progress bar', () => {
+    expect(getProgress('all_rounder', fakeData())).toBeNull();
+  });
+
+  test('centurion progress reads level against target 50', () => {
+    expect(getProgress('centurion', fakeData({ user: { level: 30 } }))).toEqual({ current: 30, target: 50 });
+  });
+});

@@ -51,6 +51,10 @@ const TITLE_DEFS = {
   perfect_week:   { id: 'perfect_week',   name: 'Perfect Week',   category: 'rare', tier: 'rare', description: '100% quest completion for 7 consecutive days' },
   early_riser:    { id: 'early_riser',    name: 'Early Riser',    category: 'rare', tier: 'rare', description: 'Wake up at 5:00 AM on 14 different days' },
   shadow_monarch: { id: 'shadow_monarch', name: 'Shadow Monarch', category: 'rare', tier: 'rare', description: 'Reach S-Rank' },
+  all_rounder:     { id: 'all_rounder',     name: 'All-Rounder',     category: 'rare', tier: 'rare', description: 'Unlock at least one title in every other category' },
+  centurion:       { id: 'centurion',       name: 'Centurion',       category: 'rare', tier: 'rare', description: 'Reach level 50' },
+  marathon_master: { id: 'marathon_master', name: 'Marathon Master', category: 'rare', tier: 'rare', description: 'Run 500 km total (all-time)' },
+  untouchable:     { id: 'untouchable',     name: 'Untouchable',     category: 'rare', tier: 'rare', description: '100% quest completion for 30 consecutive days' },
 };
 
 const TITLE_CATEGORIES = ['consistency', 'running', 'discipline', 'intellect', 'recovery', 'boss', 'rare'];

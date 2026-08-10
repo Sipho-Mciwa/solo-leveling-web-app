@@ -108,9 +108,9 @@ describe('completeChallenge — title XP bonus', () => {
     const docId = await seedChallenges(userId, date);
     await mockFakeDb.collection('users').doc(userId).set({ xp: 0, level: 1 });
 
-    const result = await completeChallenge(docId, userId, 'make_bed');
+    const result = await completeChallenge(docId, userId, 'wake_up_6am');
 
-    expect(result.xp.xpGained).toBe(Math.floor(10 * 1.06));
+    expect(result.xp.xpGained).toBe(Math.floor(20 * 1.06));
   });
 
   test('resolves sourceCategory as intellect for read_book, discipline otherwise', async () => {

@@ -9,7 +9,10 @@ jest.mock('../config/firebase', () => ({
 // Isolate the unit under test from the real title/rank evaluation logic —
 // completeAISuggestion fires these as non-blocking side effects after the
 // XP transaction commits; we only assert on the transaction's own result.
-jest.mock('../services/titleService', () => ({ evaluateTitles: jest.fn().mockResolvedValue() }));
+jest.mock('../services/titleService', () => ({
+  evaluateTitles: jest.fn().mockResolvedValue(),
+  getTitleXpMultiplier: jest.fn().mockReturnValue(1),
+}));
 jest.mock('../services/rankService', () => ({ updateUserRank: jest.fn().mockResolvedValue() }));
 
 beforeEach(() => {
@@ -205,6 +208,56 @@ describe('completeAISuggestion', () => {
 
     const userSnap = await mockFakeDb.collection('users').doc(userId).get();
     expect(userSnap.data().xp).toBe(0); // no XP bypass
+  });
+});
+
+describe('AI challenge completion — title XP bonus', () => {
+  let getTitleXpMultiplier;
+
+  beforeEach(() => {
+    // Re-fetch after the outer beforeEach's jest.resetModules() — a
+    // reference captured before that reset would point at a stale module
+    // instance that ai.service.js (required fresh inside each test) never
+    // actually calls.
+    ({ getTitleXpMultiplier } = require('../services/titleService'));
+    getTitleXpMultiplier.mockReturnValue(1);
+  });
+
+  test('completeAISuggestion folds the discipline title multiplier into xpGained', async () => {
+    getTitleXpMultiplier.mockReturnValue(1.08);
+    const { completeAISuggestion } = require('../services/ai.service');
+    const userId = 'user-23';
+
+    await mockFakeDb.collection('users').doc(userId).set({ level: 1, xp: 0 });
+    await mockFakeDb.collection('aiCache').doc(userId).set({
+      date: todayStr(),
+      insight: null,
+      challenges: [{ title: 'Test', description: 'Do it', xpReward: 20, status: 'accepted' }],
+    });
+
+    const result = await completeAISuggestion(userId, 0);
+    expect(getTitleXpMultiplier).toHaveBeenCalledWith(expect.any(Object), 'discipline');
+    expect(result.xp.xpGained).toBe(Math.floor(20 * 1.08));
+  });
+
+  test('toggleSubtask auto-complete folds the discipline title multiplier into xpGained', async () => {
+    getTitleXpMultiplier.mockReturnValue(1.08);
+    const { toggleSubtask } = require('../services/ai.service');
+    const userId = 'user-24';
+
+    await mockFakeDb.collection('users').doc(userId).set({ level: 1, xp: 0 });
+    await mockFakeDb.collection('aiCache').doc(userId).set({
+      date: todayStr(),
+      insight: null,
+      challenges: [{
+        title: 'Test', description: 'Do it', xpReward: 20, status: 'accepted',
+        subtasks: [{ title: 'A', completed: true }, { title: 'B', completed: false }],
+      }],
+    });
+
+    const result = await toggleSubtask(userId, 0, 1);
+    expect(getTitleXpMultiplier).toHaveBeenCalledWith(expect.any(Object), 'discipline');
+    expect(result.xp.xpGained).toBe(Math.floor(20 * 1.08));
   });
 });
 

@@ -28,11 +28,11 @@ describe('generateDailyQuests difficulty scaling', () => {
     const snap = await mockFakeDb.collection('dailyQuests').where('userId', '==', userId).get();
     const pushUps = snap.docs.map((d) => d.data()).find((d) => d.questId === 'default_push_ups');
     const running = snap.docs.map((d) => d.data()).find((d) => d.questId === 'default_running');
-    expect(pushUps.currentTarget).toBe(20);
-    expect(running.currentTarget).toBe(5);
+    expect(pushUps.currentTarget).toBe(100);
+    expect(running.currentTarget).toBe(10);
   });
 
-  test('a 30-day completion streak raises tomorrow\'s push-up target by 5 reps', async () => {
+  test('a 30-day completion streak cannot push the target past the 100-rep cap', async () => {
     const { generateDailyQuests } = require('../services/questService');
     const userId = 'user-1';
     await mockFakeDb.collection('users').doc(userId).set({ level: 1, streakCount: 30 });
@@ -46,6 +46,6 @@ describe('generateDailyQuests difficulty scaling', () => {
 
     const snap = await mockFakeDb.collection('dailyQuests').where('userId', '==', userId).where('date', '==', daysAgoStr(0)).get();
     const pushUps = snap.docs.map((d) => d.data()).find((d) => d.questId === 'default_push_ups');
-    expect(pushUps.currentTarget).toBe(25);
+    expect(pushUps.currentTarget).toBe(100);
   });
 });

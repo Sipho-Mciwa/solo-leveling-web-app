@@ -13,10 +13,10 @@ function todayStr() {
 
 // Default quests seeded for every user
 const DEFAULT_QUESTS = [
-  { title: 'Push-ups', type: 'fitness', targetValue: 20, xpReward: 30, isCustom: false },
-  { title: 'Sit-ups',  type: 'fitness', targetValue: 20, xpReward: 30, isCustom: false },
-  { title: 'Squats',   type: 'fitness', targetValue: 20, xpReward: 30, isCustom: false },
-  { title: 'Running',  type: 'fitness', targetValue: 5,  xpReward: 50, isCustom: false },
+  { title: 'Push-ups', type: 'fitness', targetValue: 100, xpReward: 30, isCustom: false },
+  { title: 'Sit-ups',  type: 'fitness', targetValue: 100, xpReward: 30, isCustom: false },
+  { title: 'Squats',   type: 'fitness', targetValue: 100, xpReward: 30, isCustom: false },
+  { title: 'Running',  type: 'fitness', targetValue: 10, xpReward: 50, isCustom: false },
 ];
 
 // Max overperformance bonus as a fraction of the base XP reward (50% cap)

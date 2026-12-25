@@ -24,6 +24,16 @@ const QUEST_ICONS: Record<string, typeof Dumbbell> = {
   default_running: Footprints,
 };
 
+// Default quests are logged in equal chunks instead of one "Complete" tap:
+// 4 buttons for the rep quests (4 x 25 = 100), 2 for running (2 x 5 km = 10).
+// Custom quests (not in this map) keep the single Complete button.
+const QUEST_CHUNKS: Record<string, number> = {
+  default_push_ups: 4,
+  default_sit_ups: 4,
+  default_squats: 4,
+  default_running: 2,
+};
+
 function DifficultyBadge({ quest }: { quest: DailyQuest }) {
   const base    = quest.baseTarget ?? quest.targetValue;
   const current = quest.currentTarget ?? quest.targetValue;
@@ -53,10 +63,19 @@ export default function QuestCard({ quest }: QuestCardProps) {
     setJustCompleted(false);
   }
 
-  async function handleComplete() {
+  const chunkCount = QUEST_CHUNKS[quest.questId];
+  const chunkSize  = chunkCount ? Math.ceil(effectiveTarget / chunkCount) : effectiveTarget;
+  // Index of the next chunk to log; earlier chunks are already done.
+  const nextChunk  = chunkCount ? Math.floor(quest.currentValue / chunkSize) : 0;
+
+  // Logs progress up to `newValue` (cumulative). XP/streak/rank are only
+  // awarded server-side once the total reaches the target, so the celebration
+  // is gated on that too.
+  async function logProgress(newValue: number) {
     setSubmitting(true);
     try {
-      await updateProgress(quest.id, effectiveTarget);
+      await updateProgress(quest.id, newValue);
+      if (newValue < effectiveTarget) return;
       setJustCompleted(true);
       await refreshProfile();
       const result = triggerRandomReward(quest.xpReward);
@@ -67,6 +86,9 @@ export default function QuestCard({ quest }: QuestCardProps) {
       setSubmitting(false);
     }
   }
+
+  const handleComplete = () => logProgress(effectiveTarget);
+  const handleChunk    = (i: number) => logProgress(Math.min((i + 1) * chunkSize, effectiveTarget));
 
   return (
     <motion.div
@@ -144,7 +166,7 @@ export default function QuestCard({ quest }: QuestCardProps) {
         color={quest.completed ? 'bg-accent-light' : 'bg-accent'}
       />
 
-      {/* Complete button — hidden when complete */}
+      {/* Chunk buttons (default quests) or Complete button — hidden when complete */}
       <AnimatePresence>
         {!quest.completed && (
           <motion.div
@@ -154,16 +176,44 @@ export default function QuestCard({ quest }: QuestCardProps) {
             transition={{ duration: 0.25 }}
             className="mt-4"
           >
-            <motion.button
-              type="button"
-              onClick={handleComplete}
-              disabled={submitting}
-              whileTap={{ scale: 0.97 }}
-              transition={{ duration: 0.1 }}
-              className="w-full py-2.5 bg-accent hover:bg-accent/80 disabled:opacity-40 text-white text-sm font-medium rounded-lg transition-colors min-h-[44px]"
-            >
-              {submitting ? '…' : 'Complete'}
-            </motion.button>
+            {chunkCount ? (
+              <div className={`grid gap-2 ${chunkCount === 2 ? 'grid-cols-2' : 'grid-cols-2 sm:grid-cols-4'}`}>
+                {Array.from({ length: chunkCount }, (_, i) => {
+                  const done  = i < nextChunk;
+                  const amt   = Math.min((i + 1) * chunkSize, effectiveTarget) - i * chunkSize;
+                  const label = `+${amt} ${unit}`;
+                  return (
+                    <motion.button
+                      key={i}
+                      type="button"
+                      onClick={() => handleChunk(i)}
+                      disabled={submitting || done || i !== nextChunk}
+                      aria-label={done ? `${label} logged` : label}
+                      whileTap={{ scale: 0.97 }}
+                      transition={{ duration: 0.1 }}
+                      className={`py-2.5 text-sm font-medium rounded-lg transition-colors min-h-[44px] ${
+                        done
+                          ? 'bg-accent/20 text-accent-light'
+                          : 'bg-accent hover:bg-accent/80 text-white disabled:opacity-40'
+                      }`}
+                    >
+                      {done ? '✓' : label}
+                    </motion.button>
+                  );
+                })}
+              </div>
+            ) : (
+              <motion.button
+                type="button"
+                onClick={handleComplete}
+                disabled={submitting}
+                whileTap={{ scale: 0.97 }}
+                transition={{ duration: 0.1 }}
+                className="w-full py-2.5 bg-accent hover:bg-accent/80 disabled:opacity-40 text-white text-sm font-medium rounded-lg transition-colors min-h-[44px]"
+              >
+                {submitting ? '…' : 'Complete'}
+              </motion.button>
+            )}
           </motion.div>
         )}
       </AnimatePresence>

@@ -54,17 +54,43 @@ describe('QuestCard', () => {
     expect(container.querySelector('.lucide-dumbbell')).toBeInTheDocument();
   });
 
-  test('has no numeric input — clicking Complete marks the quest done at its target value', () => {
-    render(<QuestCard quest={makeQuest({ currentTarget: 5 })} />);
+  test('custom quest has no numeric input — clicking Complete marks it done at its target value', () => {
+    updateProgress.mockClear();
+    render(<QuestCard quest={makeQuest({ questId: 'custom_abc', isCustom: true, currentTarget: 5 })} />);
     expect(screen.queryByRole('spinbutton')).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: 'Complete' }));
     expect(updateProgress).toHaveBeenCalledWith('dq1', 5);
   });
 
-  test('hides the Complete button once the quest is completed', () => {
-    render(<QuestCard quest={makeQuest({ completed: true, currentValue: 5 })} />);
+  test('rep quests render four +25 reps buttons; only the next one is enabled', () => {
+    render(<QuestCard quest={makeQuest({ questId: 'default_push_ups', title: 'Push-ups', targetValue: 100, currentTarget: 100, currentValue: 25 })} />);
     expect(screen.queryByRole('button', { name: 'Complete' })).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: '+25 reps logged' })).toBeDisabled();
+    const next = screen.getAllByRole('button', { name: '+25 reps' });
+    expect(next).toHaveLength(3);
+    expect(next[0]).toBeEnabled();
+    expect(next[1]).toBeDisabled();
+  });
+
+  test('tapping a rep chunk logs cumulative progress', () => {
+    updateProgress.mockClear();
+    render(<QuestCard quest={makeQuest({ questId: 'default_squats', title: 'Squats', targetValue: 100, currentTarget: 100, currentValue: 50 })} />);
+    fireEvent.click(screen.getAllByRole('button', { name: '+25 reps' })[0]);
+    expect(updateProgress).toHaveBeenCalledWith('dq1', 75);
+  });
+
+  test('running renders two +5 km buttons and the last one logs the full 10 km', () => {
+    updateProgress.mockClear();
+    render(<QuestCard quest={makeQuest({ targetValue: 10, currentTarget: 10, currentValue: 5 })} />);
+    expect(screen.getAllByRole('button', { name: /^\+5 km/ })).toHaveLength(2);
+    fireEvent.click(screen.getByRole('button', { name: '+5 km' }));
+    expect(updateProgress).toHaveBeenCalledWith('dq1', 10);
+  });
+
+  test('hides the buttons once the quest is completed', () => {
+    render(<QuestCard quest={makeQuest({ completed: true, currentValue: 5 })} />);
+    expect(screen.queryByRole('button')).not.toBeInTheDocument();
     expect(screen.getByText('Done ✓')).toBeInTheDocument();
   });
 

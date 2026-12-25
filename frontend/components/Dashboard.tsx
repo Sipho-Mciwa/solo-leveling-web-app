@@ -1,19 +1,13 @@
 'use client';
 
-import { useQuests } from '@/context/QuestContext';
-import UrgencyBanner from './UrgencyBanner';
 import ChallengeSection from './ChallengeSection';
 import QuestSection from './QuestSection';
 import DailySummaryPanel from './DailySummaryPanel';
 import DailySnapshot from './DailySnapshot';
 
 export default function Dashboard() {
-  const { quests } = useQuests();
-
   return (
     <main className="max-w-2xl mx-auto px-6 py-8">
-      <UrgencyBanner quests={quests} />
-
       {/* ── Daily board ── */}
       <div className="mb-6">
         <p className="text-muted text-xs tracking-wide uppercase">

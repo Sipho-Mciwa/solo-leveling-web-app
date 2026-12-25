@@ -51,20 +51,8 @@ export function fetchQuestHistory(month: string) {
 }
 
 // Rank
-export function fetchRank() {
-  return apiFetch<RankData>('/api/rank');
-}
-export function setActiveTitle(title: string) {
-  return apiFetch<{ activeTitle: string }>('/api/rank/title', {
-    method: 'POST',
-    body: JSON.stringify({ title }),
-  });
-}
 export function fetchRankProgress() {
   return apiFetch<RankProgress>('/api/rank/progress');
-}
-export function fetchTitleProgress() {
-  return apiFetch<TitleProgressResponse>('/api/rank/titles/progress');
 }
 
 // Penalty
@@ -195,8 +183,6 @@ export interface UserProfile {
   streakCount: number;
   lastActiveDate: string | null;
   rank: Rank;
-  titles: string[];
-  activeTitle: string | null;
   // Hunter character-sheet fields — see lib/hunterDetails.ts for the
   // placeholder values shown for whichever of these aren't set yet.
   firstName?: string;
@@ -305,12 +291,6 @@ export interface HeatmapEntry {
 
 // ─── Progression types ────────────────────────────────────────────────────────
 
-export interface RankData {
-  rank: Rank;
-  titles: string[];
-  activeTitle: string | null;
-}
-
 export interface RankCriterion {
   label: string;
   current: number;
@@ -326,24 +306,6 @@ export interface RankProgress {
   metCount: number;
   totalCount: number;
   canPromote: boolean;
-}
-
-export interface TitleDefinition {
-  id: string;
-  name: string;
-  category: string;
-  tier: number | 'rare';
-  description: string;
-  unlocked: boolean;
-  active: boolean;
-  progress: { current: number; target: number } | null;
-}
-
-export const TIER_XP_BONUS: Record<number | 'rare', number> = { 1: 0.02, 2: 0.04, 3: 0.06, 4: 0.08, 5: 0.10, rare: 0.12 };
-
-export interface TitleProgressResponse {
-  titles: TitleDefinition[];
-  categories: string[];
 }
 
 export interface WeekendBossRequirement {

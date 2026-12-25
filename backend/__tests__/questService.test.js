@@ -48,79 +48,8 @@ describe('wereAllQuestsCompleted', () => {
   });
 });
 
-describe('updateQuestProgress — title XP bonus', () => {
-  test('applies the running title bonus when a running title is equipped and the quest is the running quest', async () => {
-    const { updateQuestProgress } = require('../services/questService');
-    const userId = 'user-2';
-    const date = '2026-08-01';
-
-    await mockFakeDb.collection('quests').doc('default_running').set({
-      title: 'Running', type: 'fitness', targetValue: 5, xpReward: 50, isCustom: false,
-    });
-    const dqRef = await mockFakeDb.collection('dailyQuests').add({
-      userId, date, questId: 'default_running', currentValue: 0, currentTarget: 5, completed: false,
-    });
-    await mockFakeDb.collection('users').doc(userId).set({
-      xp: 0, level: 1, activeTitle: 'runner_iii', titles: ['runner_i', 'runner_ii', 'runner_iii'],
-    });
-
-    const result = await updateQuestProgress(dqRef.id, userId, 5);
-
-    expect(result.xp.xpGained).toBe(53); // Math.floor(50 * 1.06)
-  });
-
-  test('does not apply the running title bonus to a non-running fitness quest', async () => {
-    const { updateQuestProgress } = require('../services/questService');
-    const userId = 'user-3';
-    const date = '2026-08-01';
-
-    await mockFakeDb.collection('quests').doc('default_push_ups').set({
-      title: 'Push-ups', type: 'fitness', targetValue: 20, xpReward: 30, isCustom: false,
-    });
-    const dqRef = await mockFakeDb.collection('dailyQuests').add({
-      userId, date, questId: 'default_push_ups', currentValue: 0, currentTarget: 20, completed: false,
-    });
-    await mockFakeDb.collection('users').doc(userId).set({
-      xp: 0, level: 1, activeTitle: 'runner_iii', titles: ['runner_i', 'runner_ii', 'runner_iii'],
-    });
-
-    const result = await updateQuestProgress(dqRef.id, userId, 20);
-
-    expect(result.xp.xpGained).toBe(30);
-  });
-
-  test('floors fractional XP from a universal title bonus instead of leaking a decimal', async () => {
-    const { updateQuestProgress } = require('../services/questService');
-    const userId = 'user-4';
-    const date = '2026-08-01';
-
-    await mockFakeDb.collection('quests').doc('default_push_ups').set({
-      title: 'Push-ups', type: 'fitness', targetValue: 20, xpReward: 30, isCustom: false,
-    });
-    const dqRef = await mockFakeDb.collection('dailyQuests').add({
-      userId, date, questId: 'default_push_ups', currentValue: 0, currentTarget: 20, completed: false,
-    });
-    await mockFakeDb.collection('users').doc(userId).set({
-      xp: 0, level: 1, activeTitle: 'consistent_i', titles: ['consistent_i'],
-    });
-
-    const result = await updateQuestProgress(dqRef.id, userId, 20);
-
-    // 30 * 1.02 = 30.6, which must be floored to 30, not left fractional or
-    // silently truncated as if the multiplier were never applied (that would
-    // also be 30 for a non-fractional case, but here it distinguishes
-    // "applied and floored" from "fractional leaked into user.xp").
-    expect(result.xp.xpGained).toBe(30);
-    expect(Number.isInteger(result.xp.xpGained)).toBe(true);
-
-    const userDoc = await mockFakeDb.collection('users').doc(userId).get();
-    expect(userDoc.data().xp).toBe(30);
-    expect(Number.isInteger(userDoc.data().xp)).toBe(true);
-  });
-});
-
 describe('updateQuestProgress — consistency XP bonus', () => {
-  test('folds the weekly streak XP bonus into awarded XP, stacking with the title bonus', async () => {
+  test('folds the weekly streak XP bonus into awarded XP', async () => {
     const { updateQuestProgress } = require('../services/questService');
     const userId = 'user-4';
     const date = '2026-08-01';
@@ -131,7 +60,7 @@ describe('updateQuestProgress — consistency XP bonus', () => {
     const dqRef = await mockFakeDb.collection('dailyQuests').add({
       userId, date, questId: 'default_push_ups', currentValue: 0, currentTarget: 20, completed: false,
     });
-    // streakCount: 14 -> +10% consistency bonus; no activeTitle -> title multiplier is 1
+    // streakCount: 14 -> +10% consistency bonus
     await mockFakeDb.collection('users').doc(userId).set({
       xp: 0, level: 1, streakCount: 14,
     });

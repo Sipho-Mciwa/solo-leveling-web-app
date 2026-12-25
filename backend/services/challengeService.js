@@ -1,6 +1,5 @@
 const { db } = require('../config/firebase');
 const { computeXpGain, isDoubleXpActive } = require('./xpService');
-const { evaluateTitles, getTitleXpMultiplier } = require('./titleService');
 const { getConsistencyXpMultiplier } = require('./streakService');
 const { updateUserRank } = require('./rankService');
 const { logger } = require('../utils/logger');
@@ -17,7 +16,6 @@ const CHALLENGES = [
 
 const ALL_COMPLETE_BONUS = 100;
 
-const READING_KEYS = new Set(['read_10_pages', 'read_book']);
 
 function todayStr() {
   return new Date().toISOString().split('T')[0];
@@ -108,9 +106,7 @@ async function completeChallenge(docId, userId, challengeKey) {
 
     let user = userSnap.data();
     const userUpdates = {};
-    const sourceCategory = READING_KEYS.has(challenge.key) ? 'intellect' : 'discipline';
     const xpMultiplier = (isDoubleXpActive(userId) ? 2 : 1)
-      * getTitleXpMultiplier(user, sourceCategory)
       * getConsistencyXpMultiplier(user);
 
     const xpGain = computeXpGain(user, Math.floor(challenge.xpReward * xpMultiplier));
@@ -137,7 +133,6 @@ async function completeChallenge(docId, userId, challengeKey) {
   });
 
   if (result.allComplete) {
-    evaluateTitles(userId).catch((e) => logger.error({ err: e, userId }, 'Title evaluation failed'));
     updateUserRank(userId).catch((e) => logger.error({ err: e, userId }, 'Rank update failed'));
   }
 

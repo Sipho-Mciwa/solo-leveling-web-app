@@ -2,12 +2,10 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { AnimatePresence, motion } from 'framer-motion';
-import { LayoutDashboard, User, History, BarChart3, Trophy, Swords } from 'lucide-react';
+import { LayoutDashboard, User, History, BarChart3, Swords } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import { useWeekendBoss } from '@/context/WeekendBossContext';
 import { xpRequiredForLevel } from '@/lib/xpUtils';
-import { resolveAchievementName } from '@/utils/achievementMap';
 import ProgressBar from './ProgressBar';
 import RankBadge from './RankBadge';
 import ProfileAvatar from './ProfileAvatar';
@@ -17,7 +15,6 @@ const NAV_TABS = [
   { label: 'Profile',   href: '/profile',   icon: User },
   { label: 'History',   href: '/history',   icon: History },
   { label: 'Analytics', href: '/analytics', icon: BarChart3 },
-  { label: 'Titles',    href: '/titles',    icon: Trophy },
 ];
 
 const BOSS_TAB = { label: 'Boss', href: '/boss', icon: Swords };
@@ -32,15 +29,11 @@ export default function Header() {
   const bossActive = boss?.status === 'active' || boss?.status === 'completed';
   const navTabs = bossActive ? [BOSS_TAB, ...NAV_TABS] : NAV_TABS;
 
-  const { xp, level, rank, activeTitle, titles } = userProfile;
+  const { xp, level, rank } = userProfile;
   const { displayName, photoURL, email } = firebaseUser ?? {};
 
   const name             = displayName ?? email?.split('@')[0] ?? 'Hunter';
-  const displayTitleName = activeTitle ? resolveAchievementName(activeTitle) : null;
   const xpNeeded = xpRequiredForLevel(level);
-
-  const recentTitle     = (titles?.length ?? 0) > 1 ? titles[titles.length - 1] : null;
-  const showAchievement = recentTitle && recentTitle !== 'E Rank Hunter';
 
   return (
     <header className="sticky top-0 z-50 border-b border-border bg-background/90 backdrop-blur-sm">
@@ -56,25 +49,7 @@ export default function Header() {
           <div className="min-w-0">
             <div className="flex items-center gap-2 flex-wrap">
               <span className="text-sm font-bold text-white truncate">{name}</span>
-              {displayTitleName && (
-                <span className="text-xs text-muted italic truncate">&quot;{displayTitleName}&quot;</span>
-              )}
             </div>
-            <AnimatePresence>
-              {showAchievement && (
-                <motion.span
-                  initial={{ opacity: 0, scale: 0.85 }}
-                  animate={{ opacity: 1, scale: 1 }}
-                  transition={{ delay: 0.3, type: 'spring', stiffness: 300, damping: 20 }}
-                  className="inline-flex items-center gap-1 bg-success/10 border border-success/20 rounded-full px-2 py-0.5 mt-0.5"
-                >
-                  <span className="text-[9px] font-semibold uppercase tracking-widest text-success">
-                    Achievement
-                  </span>
-                  <span className="text-[9px] text-success">{resolveAchievementName(recentTitle ?? '')}</span>
-                </motion.span>
-              )}
-            </AnimatePresence>
           </div>
         </div>
 

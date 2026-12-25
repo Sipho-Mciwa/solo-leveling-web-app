@@ -24,8 +24,6 @@ router.get('/me', authenticate, asyncHandler(async (req, res) => {
     streakCount:    0,
     lastActiveDate: null,
     rank:           'E',
-    titles:         ['E Rank Hunter'],
-    activeTitle:    'E Rank Hunter',
   };
   await userRef.set(newUser);
   res.json({ id: req.userId, ...newUser });

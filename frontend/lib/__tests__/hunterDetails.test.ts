@@ -11,8 +11,6 @@ function baseProfile(overrides: Partial<UserProfile> = {}): UserProfile {
     streakCount: 0,
     lastActiveDate: null,
     rank: 'E',
-    titles: [],
-    activeTitle: null,
     ...overrides,
   };
 }

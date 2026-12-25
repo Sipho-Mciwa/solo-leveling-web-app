@@ -132,28 +132,6 @@ describe('getWeekendBossHistory', () => {
   });
 });
 
-describe('claimWeekendReward — title XP bonus', () => {
-  beforeEach(() => {
-    mockFakeDb = createFakeDb();
-    jest.resetModules();
-  });
-
-  test('applies the equipped Boss Quests title bonus to the claimed XP', async () => {
-    const { claimWeekendReward } = require('../services/weekendBossService');
-    const userId = 'user-1';
-    const bossRef = await mockFakeDb.collection('weekendBossChallenges').add({
-      userId, status: 'completed', xpReward: 400, requirements: { minValue: 6 },
-    });
-    await mockFakeDb.collection('users').doc(userId).set({
-      xp: 0, level: 1, activeTitle: 'boss_ii', titles: ['boss_i', 'boss_ii'],
-    });
-
-    const result = await claimWeekendReward(bossRef.id, userId);
-
-    expect(result.xp.xpGained).toBe(Math.floor(400 * 1.04));
-  });
-});
-
 describe('claimWeekendReward — consistency XP bonus', () => {
   test('folds the weekly streak XP bonus into the claimed XP', async () => {
     const { claimWeekendReward } = require('../services/weekendBossService');

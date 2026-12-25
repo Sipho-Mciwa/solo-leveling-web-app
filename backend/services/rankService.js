@@ -57,7 +57,7 @@ function checkAllMet(reqs, user, stats) {
 
 /**
  * Pure function: given a user doc and their stats, computes the promoted rank
- * and any title/activeTitle updates. Does no I/O — callers decide how/when to
+ * Does no I/O — callers decide how/when to
  * persist `updates` (plain update vs. as part of a larger transaction).
  */
 function computePromotion(user, stats) {
@@ -77,26 +77,11 @@ function computePromotion(user, stats) {
 
   const updates = { rank: promotedRank };
 
-  // Award shadow_monarch title on S-Rank
-  if (promotedRank === 'S') {
-    const existingTitles = user.titles || [];
-    if (!existingTitles.includes('shadow_monarch')) {
-      updates.titles = [...existingTitles, 'shadow_monarch'];
-      if (!user.activeTitle) updates.activeTitle = 'shadow_monarch';
-    }
-  }
-
-  if (!user.activeTitle && (user.titles?.length ?? 0) > 0) {
-    updates.activeTitle = user.titles[0];
-  }
-
   return {
     updates,
     result: {
-      rank:        promotedRank,
-      titles:      updates.titles ?? user.titles ?? [],
-      activeTitle: updates.activeTitle ?? user.activeTitle ?? null,
-      promoted:    promotedRank !== currentRank,
+      rank:     promotedRank,
+      promoted: promotedRank !== currentRank,
     },
   };
 }
@@ -104,7 +89,6 @@ function computePromotion(user, stats) {
 /**
  * Idempotent, upgrade-only rank update.
  * Reads current rank, tries to promote one rank at a time.
- * Also awards the shadow_monarch title on S-Rank.
  *
  * Stats are read outside the transaction — they're derived, read-only inputs
  * (not concurrently mutated by this operation), only the user doc read+write
@@ -175,21 +159,4 @@ async function getRankProgress(userId) {
   };
 }
 
-/**
- * Switch which title is active. Accepts both new IDs and legacy name strings.
- */
-async function setActiveTitle(userId, title) {
-  const userRef = db.collection('users').doc(userId);
-
-  return db.runTransaction(async (tx) => {
-    const userSnap = await tx.get(userRef);
-    if (!userSnap.exists) throw new AppError('User not found', 404);
-    const user = userSnap.data();
-
-    if (!user.titles?.includes(title)) throw new AppError('Title not earned yet', 400);
-    tx.update(userRef, { activeTitle: title });
-    return { activeTitle: title };
-  });
-}
-
-module.exports = { updateUserRank, getUserRank, getRankProgress, setActiveTitle, computePromotion, RANK_REQUIREMENTS, RANK_ORDER };
+module.exports = { updateUserRank, getUserRank, getRankProgress, computePromotion, RANK_REQUIREMENTS, RANK_ORDER };

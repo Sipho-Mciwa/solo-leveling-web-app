@@ -34,24 +34,11 @@ describe('computePromotion', () => {
     expect(result.promoted).toBe(false);
   });
 
-  test('awards the shadow_monarch title on reaching S-Rank', () => {
-    const user = { rank: 'A', level: 50, streakCount: 30, titles: ['E Rank Hunter'] };
+  test('promotes to S-Rank when every requirement is met', () => {
+    const user = { rank: 'A', level: 50, streakCount: 30 };
     const stats = { PHY: 75, DISCIPLINE: 80, STAMINA: 60, INTELLECT: 50 };
     const { updates, result } = computePromotion(user, stats);
     expect(result.rank).toBe('S');
-    expect(updates.titles).toContain('shadow_monarch');
-  });
-
-  test('does not duplicate shadow_monarch title if already earned', () => {
-    const user = { rank: 'S', level: 50, streakCount: 30, titles: ['shadow_monarch'], activeTitle: 'shadow_monarch' };
-    const stats = { PHY: 75, DISCIPLINE: 80, STAMINA: 60, INTELLECT: 50 };
-    const { updates } = computePromotion(user, stats);
-    expect(updates.titles).toBeUndefined();
-  });
-
-  test('sets activeTitle to the first earned title if none is active', () => {
-    const user = { rank: 'E', level: 1, streakCount: 0, titles: ['some_title'] };
-    const { updates } = computePromotion(user, ZERO_STATS);
-    expect(updates.activeTitle).toBe('some_title');
+    expect(updates).toEqual({ rank: 'S' });
   });
 });

@@ -1,6 +1,5 @@
 const { db } = require('../config/firebase');
 const { computeXpGain, isDoubleXpActive } = require('./xpService');
-const { getTitleXpMultiplier } = require('./titleService');
 const { computeStreakUpdate, getConsistencyXpMultiplier } = require('./streakService');
 const { applyDifficultyScaling } = require('./difficultyService');
 const { computePromotion } = require('./rankService');
@@ -164,7 +163,7 @@ async function seedDefaultQuests(_userId) {
  * Update progress on a daily quest. Awards XP + updates streak/rank on completion.
  *
  * The quest-completion write and all reward calculations (XP, bonus XP, streak,
- * rank/titles) run inside a single Firestore transaction, so either everything
+ * rank) run inside a single Firestore transaction, so either everything
  * commits together or nothing does — no risk of a quest being marked complete
  * without its reward, or of two concurrent submissions clobbering each other's
  * XP/streak/rank writes.
@@ -209,9 +208,7 @@ async function updateQuestProgress(dailyQuestId, userId, newValue) {
     if (isComplete) {
       let user = userSnap.data();
       const userUpdates = {};
-      const sourceCategory = dq.questId === 'default_running' ? 'running' : null;
       const xpMultiplier = (isDoubleXpActive(userId) ? 2 : 1)
-        * getTitleXpMultiplier(user, sourceCategory)
         * getConsistencyXpMultiplier(user);
 
       // Base XP
@@ -239,7 +236,7 @@ async function updateQuestProgress(dailyQuestId, userId, newValue) {
       streakResult = streakUpdate.result;
       user = { ...user, ...streakUpdate.updates };
 
-      // Rank / titles
+      // Rank
       const promotion = computePromotion(user, stats);
       Object.assign(userUpdates, promotion.updates);
       rankResult = promotion.result;

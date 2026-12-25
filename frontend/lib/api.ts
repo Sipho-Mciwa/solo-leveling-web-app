@@ -155,36 +155,6 @@ export function fetchAIInsight() {
   return apiFetch<{ insight: string }>('/api/ai/insight', { method: 'POST' });
 }
 
-export function fetchAIChallenges() {
-  return apiFetch<{ challenges: AISuggestion[] }>('/api/ai/challenges', { method: 'POST' });
-}
-
-export function acceptAISuggestion(index: number) {
-  return apiFetch<{ status: AISuggestion['status'] }>(`/api/ai/challenges/${index}/accept`, {
-    method: 'PATCH',
-  });
-}
-
-export function completeAISuggestion(index: number) {
-  return apiFetch<{ completed?: boolean; alreadyCompleted?: boolean; xp?: XPResult }>(
-    `/api/ai/challenges/${index}/complete`,
-    { method: 'PATCH' }
-  );
-}
-
-export function generateSubtasks(index: number) {
-  return apiFetch<{ subtasks: NonNullable<AISuggestion['subtasks']> }>(`/api/ai/challenges/${index}/subtasks`, {
-    method: 'POST',
-  });
-}
-
-export function toggleSubtask(index: number, subIndex: number) {
-  return apiFetch<{ subtasks: NonNullable<AISuggestion['subtasks']>; completed: boolean; xp?: XPResult }>(
-    `/api/ai/challenges/${index}/subtasks/${subIndex}/toggle`,
-    { method: 'PATCH' }
-  );
-}
-
 // AI System Events
 export function fetchSystemEvents() {
   return apiFetch<SystemEventsResponse>('/api/ai/events');
@@ -505,14 +475,6 @@ export interface XPResult {
   xpGained: number;
   leveledUp: boolean;
   previousLevel: number;
-}
-
-export interface AISuggestion {
-  title: string;
-  description: string;
-  xpReward: number;
-  status: 'suggested' | 'accepted' | 'completed';
-  subtasks?: { title: string; completed: boolean }[];
 }
 
 export type SystemEventType = 'system' | 'warning' | 'alert' | 'narrative' | 'special';

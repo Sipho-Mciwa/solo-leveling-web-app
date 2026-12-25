@@ -33,9 +33,6 @@ const FALLBACKS = {
   insight:
     'Performance output recorded. Completion rate insufficient. Execute all assigned quests before end of day.',
 
-  challenge:
-    'Execute every assigned daily protocol. Partial completion registers as a deviation from required output.',
-
   weeklySummary:
     'Weekly cycle complete. Review pattern data. Target persistent failure points and adjust protocol accordingly.',
 

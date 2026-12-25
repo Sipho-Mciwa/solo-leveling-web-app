@@ -1,7 +1,7 @@
 const express = require('express');
 const { z } = require('zod');
 const router = express.Router();
-const { generateInsight, generateChallenges, acceptChallenge, completeAISuggestion, generateSubtasks, toggleSubtask } = require('../services/ai.service');
+const { generateInsight } = require('../services/ai.service');
 const { getMemory, updateMemory, generateWeeklySummary } = require('../services/aiMemory.service');
 const { generateSystemEvents, markEventsSeen, triggerNarrativeEvent } = require('../services/aiEvents.service');
 const { authenticate } = require('../middleware/authenticate');
@@ -27,67 +27,6 @@ router.post('/insight', async (req, res) => {
     res.json({ insight: 'Stay consistent today. Complete all challenges.' });
   }
 });
-
-// POST /api/ai/challenges
-router.post('/challenges', async (req, res) => {
-  try {
-    const challenges = await generateChallenges(req.userId);
-    res.json({ challenges });
-  } catch (err) {
-    logger.error({ err, userId: req.userId }, '[AI Route] challenges error');
-    res.json({
-      challenges: [
-        {
-          title: 'Complete every daily challenge',
-          description: "Don't skip a single one today.",
-          xpReward: 25,
-          status: 'suggested',
-        },
-      ],
-    });
-  }
-});
-
-// PATCH /api/ai/challenges/:index/accept
-router.patch('/challenges/:index/accept', asyncHandler(async (req, res) => {
-  const index = Number(req.params.index);
-  if (!Number.isInteger(index) || index < 0) {
-    return res.status(400).json({ error: 'index must be a non-negative integer' });
-  }
-  const result = await acceptChallenge(req.userId, index);
-  res.json(result);
-}));
-
-// PATCH /api/ai/challenges/:index/complete
-router.patch('/challenges/:index/complete', asyncHandler(async (req, res) => {
-  const index = Number(req.params.index);
-  if (!Number.isInteger(index) || index < 0) {
-    return res.status(400).json({ error: 'index must be a non-negative integer' });
-  }
-  const result = await completeAISuggestion(req.userId, index);
-  res.json(result);
-}));
-
-// POST /api/ai/challenges/:index/subtasks
-router.post('/challenges/:index/subtasks', asyncHandler(async (req, res) => {
-  const index = Number(req.params.index);
-  if (!Number.isInteger(index) || index < 0) {
-    return res.status(400).json({ error: 'index must be a non-negative integer' });
-  }
-  const subtasks = await generateSubtasks(req.userId, index);
-  res.json({ subtasks });
-}));
-
-// PATCH /api/ai/challenges/:index/subtasks/:subIndex/toggle
-router.patch('/challenges/:index/subtasks/:subIndex/toggle', asyncHandler(async (req, res) => {
-  const index = Number(req.params.index);
-  const subIndex = Number(req.params.subIndex);
-  if (!Number.isInteger(index) || index < 0 || !Number.isInteger(subIndex) || subIndex < 0) {
-    return res.status(400).json({ error: 'index and subIndex must be non-negative integers' });
-  }
-  const result = await toggleSubtask(req.userId, index, subIndex);
-  res.json(result);
-}));
 
 // GET /api/ai/memory
 router.get('/memory', asyncHandler(async (req, res) => {

@@ -1,11 +1,9 @@
 'use client';
 
-import { useEffect, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Sparkles } from 'lucide-react';
 import { useChallenges } from '@/context/ChallengeContext';
 import { useAuth } from '@/context/AuthContext';
-import { DailyChallenge, AISuggestion, fetchAIChallenges, acceptAISuggestion, generateSubtasks, toggleSubtask } from '@/lib/api';
+import { DailyChallenge } from '@/lib/api';
 
 // ─── Stagger variants ─────────────────────────────────────────────────────────
 
@@ -22,38 +20,6 @@ const itemVariants = {
 
 export default function ChallengeSection() {
   const { challengeDoc, loading } = useChallenges();
-  const { firebaseUser } = useAuth();
-  const [aiSuggestions, setAiSuggestions] = useState<AISuggestion[]>([]);
-
-  function refetchAISuggestions() {
-    fetchAIChallenges()
-      .then((r) => setAiSuggestions(r.challenges))
-      .catch(() => {});
-  }
-
-  useEffect(() => {
-    if (!firebaseUser) return;
-    refetchAISuggestions();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [firebaseUser]);
-
-  function markAccepted(index: number) {
-    setAiSuggestions((prev) =>
-      prev.map((s, i) => (i === index ? { ...s, status: 'accepted' } : s))
-    );
-  }
-
-  function markSubtasks(index: number, subtasks: AISuggestion['subtasks']) {
-    setAiSuggestions((prev) =>
-      prev.map((s, i) => (i === index ? { ...s, subtasks } : s))
-    );
-  }
-
-  function markCompleted(index: number) {
-    setAiSuggestions((prev) =>
-      prev.map((s, i) => (i === index ? { ...s, status: 'completed' } : s))
-    );
-  }
 
   if (loading) {
     return (
@@ -127,44 +93,6 @@ export default function ChallengeSection() {
           >
             All challenges complete — discipline maintained.
           </motion.p>
-        )}
-      </AnimatePresence>
-
-      {/* AI Suggestions */}
-      <AnimatePresence>
-        {aiSuggestions.length > 0 && (
-          <motion.div
-            initial={{ opacity: 0, y: 8 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.4, delay: 0.2 }}
-            className="mt-5"
-          >
-            <div className="flex items-center gap-2 mb-2">
-              <p className="text-xs text-muted uppercase tracking-widest">Coach Suggests</p>
-              <span className="text-xs font-semibold uppercase tracking-wide text-accent-light/60 bg-accent/10 border border-accent/20 rounded-full px-1.5 py-0.5">
-                AI
-              </span>
-            </div>
-            <div className="space-y-2">
-              {aiSuggestions.map((s, i) => {
-                const selectedIndex = aiSuggestions.findIndex((x) => x.status !== 'suggested');
-                return (
-                  <SuggestionCard
-                    key={i}
-                    suggestion={s}
-                    index={i}
-                    isLocked={selectedIndex !== -1 && selectedIndex !== i}
-                    onAccepted={markAccepted}
-                    onSubtasksGenerated={markSubtasks}
-                    onSubtaskToggled={markSubtasks}
-                    onCompleted={markCompleted}
-                    onRefetchNeeded={refetchAISuggestions}
-                  />
-                );
-              })}
-            </div>
-          </motion.div>
         )}
       </AnimatePresence>
     </section>
@@ -244,202 +172,5 @@ function ChallengeItem({ challenge }: { challenge: DailyChallenge }) {
         +{challenge.xpReward} XP
       </span>
     </motion.button>
-  );
-}
-
-// ─── AI suggestion card ─────────────────────────────────────────────────────
-
-function SuggestionCard({
-  suggestion,
-  index,
-  isLocked,
-  onAccepted,
-  onSubtasksGenerated,
-  onSubtaskToggled,
-  onCompleted,
-  onRefetchNeeded,
-}: {
-  suggestion: AISuggestion;
-  index: number;
-  isLocked: boolean;
-  onAccepted: (index: number) => void;
-  onSubtasksGenerated: (index: number, subtasks: AISuggestion['subtasks']) => void;
-  onSubtaskToggled: (index: number, subtasks: AISuggestion['subtasks']) => void;
-  onCompleted: (index: number) => void;
-  onRefetchNeeded: () => void;
-}) {
-  const { refreshProfile } = useAuth();
-  const [generatingSubtasks, setGeneratingSubtasks] = useState(false);
-  const [subtaskError, setSubtaskError] = useState(false);
-  const isAccepted = suggestion.status === 'accepted';
-  const isCompleted = suggestion.status === 'completed';
-  const hasSubtasks = Boolean(suggestion.subtasks?.length);
-
-  async function handleAccept() {
-    if (suggestion.status !== 'suggested' || isLocked) return;
-    let res;
-    try {
-      res = await acceptAISuggestion(index);
-    } catch {
-      // Most likely a 409: the single-select lockout state changed since
-      // this component last fetched (e.g. another tab accepted a
-      // suggestion first). Re-fetch so the UI reflects reality instead of
-      // sitting there looking unresponsive.
-      onRefetchNeeded();
-      return;
-    }
-    if (res.status === 'completed') {
-      onCompleted(index);
-      return;
-    }
-    onAccepted(index);
-    await handleGenerateSubtasks();
-  }
-
-  // Generates (or retries generating) the checklist for this suggestion.
-  // Used both right after a successful accept and from the "generate/retry"
-  // button — generateSubtasks is idempotent on the backend either way, so
-  // one function serves both call sites.
-  async function handleGenerateSubtasks() {
-    setSubtaskError(false);
-    setGeneratingSubtasks(true);
-    try {
-      const { subtasks } = await generateSubtasks(index);
-      onSubtasksGenerated(index, subtasks);
-    } catch {
-      setSubtaskError(true);
-    } finally {
-      setGeneratingSubtasks(false);
-    }
-  }
-
-  async function handleToggleSubtask(subIndex: number) {
-    let res;
-    try {
-      res = await toggleSubtask(index, subIndex);
-    } catch {
-      // A failed toggle just means the checkbox doesn't visually update;
-      // the server remains the source of truth and the user can re-tap.
-      return;
-    }
-    onSubtaskToggled(index, res.subtasks);
-    if (res.completed) {
-      onCompleted(index);
-      await refreshProfile();
-    }
-  }
-
-  const iconWrapClasses = `w-5 h-5 rounded-full border-2 flex items-center justify-center flex-shrink-0 mt-0.5 ${
-    isCompleted
-      ? 'border-accent bg-accent'
-      : isAccepted
-      ? 'border-accent-light bg-accent/30'
-      : 'border-accent/40'
-  }`;
-
-  const body = (
-    <>
-      <div className={iconWrapClasses}>
-        {isCompleted ? (
-          <svg className="w-3 h-3 text-black" fill="currentColor" viewBox="0 0 20 20">
-            <path
-              fillRule="evenodd"
-              d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z"
-              clipRule="evenodd"
-            />
-          </svg>
-        ) : (
-          <Sparkles size={14} className={isAccepted ? 'text-accent-light' : 'text-accent-light/60'} />
-        )}
-      </div>
-      <div className="flex-1 min-w-0">
-        <p className={`text-sm font-semibold ${isCompleted ? 'text-muted line-through' : 'text-white'}`}>
-          {suggestion.title}
-        </p>
-        <p className="text-[11px] text-muted mt-0.5 leading-snug">{suggestion.description}</p>
-
-        {isAccepted && generatingSubtasks && (
-          <div className="mt-2 space-y-1.5">
-            {[1, 2, 3].map((i) => (
-              <div key={i} className="h-4 w-full bg-accent/10 rounded animate-pulse" />
-            ))}
-          </div>
-        )}
-
-        {isAccepted && !generatingSubtasks && !hasSubtasks && (
-          <button
-            type="button"
-            onClick={handleGenerateSubtasks}
-            className="mt-2 text-[11px] text-accent-light/80 underline"
-          >
-            {subtaskError ? 'Checklist failed to generate — tap to retry' : 'Tap to generate checklist'}
-          </button>
-        )}
-
-        {isAccepted && hasSubtasks && (
-          <ul className="mt-2 space-y-1.5">
-            {suggestion.subtasks!.map((s, i) => (
-              <li key={i}>
-                <button
-                  type="button"
-                  onClick={() => handleToggleSubtask(i)}
-                  disabled={s.completed}
-                  className="w-full flex items-center gap-2 text-left"
-                >
-                  <span
-                    className={`w-3.5 h-3.5 rounded-full border flex-shrink-0 flex items-center justify-center ${
-                      s.completed ? 'border-accent bg-accent' : 'border-accent/40'
-                    }`}
-                  >
-                    {s.completed && (
-                      <svg className="w-2 h-2 text-black" fill="currentColor" viewBox="0 0 20 20">
-                        <path
-                          fillRule="evenodd"
-                          d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z"
-                          clipRule="evenodd"
-                        />
-                      </svg>
-                    )}
-                  </span>
-                  <span className={`text-[11px] ${s.completed ? 'text-muted line-through' : 'text-white/80'}`}>
-                    {s.title}
-                  </span>
-                </button>
-              </li>
-            ))}
-          </ul>
-        )}
-      </div>
-      <span className={`text-xs font-medium shrink-0 ${isCompleted ? 'text-muted' : 'text-accent-light/70'}`}>
-        +{suggestion.xpReward} XP
-      </span>
-    </>
-  );
-
-  // A locked-but-still-'suggested' card (the sibling of whichever one got
-  // accepted) must NOT be a <button> at all, even a disabled one — a
-  // disabled button still exposes role="button" in the accessibility tree,
-  // which would make it indistinguishable from an interactive card to
-  // anything querying by role. Only a truly selectable card is a <button>;
-  // every other state (locked, accepted, completed) is an inert <div>.
-  if (suggestion.status === 'suggested' && !isLocked) {
-    return (
-      <button
-        onClick={handleAccept}
-        className="w-full flex items-start gap-3 px-4 py-3 rounded-xl border text-left transition-all border-accent/20 bg-accent/5 hover:bg-accent/10 cursor-pointer"
-      >
-        {body}
-      </button>
-    );
-  }
-
-  return (
-    <div
-      className={`w-full flex items-start gap-3 px-4 py-3 rounded-xl border text-left transition-all ${
-        isCompleted || isLocked ? 'border-border/30 bg-surface/30' : 'border-accent/40 bg-accent/10'
-      } ${isLocked ? 'opacity-50' : ''}`}
-    >
-      {body}
-    </div>
   );
 }

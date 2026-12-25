@@ -42,3 +42,6 @@ docs/superpowers/plans/2026-08-02-penalty-all-quests-required.md
 
 # Subagent-driven-development scratch workspace
 .superpowers/
+
+# DB backups taken by scratch/reset_database.js (contain personal data)
+scratch/backups/
